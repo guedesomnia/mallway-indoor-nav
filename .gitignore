@@ -32,3 +32,6 @@ server/.pytest_cache/
 server/*.db
 server/public_out/
 server/.env
+
+# Conta de teste do ambiente local
+server/dev-login.txt
