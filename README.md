@@ -36,7 +36,8 @@ compartilhada, por economia.
 src/            PWA React 19 + TypeScript + Tailwind v4
   api/          cliente HTTP, sessão (login/refresh) e carregador do mapa publicado (cache offline)
   state/        useAdminCatalog: rascunhos, autosave e detecção de conflito
-  screens/      telas do entregador (QR → lojas → detalhe → mapa → passo a passo → chegada)
+  screens/      telas do entregador (entrada → lojas → destino → navegação → passo a passo → chegada)
+  ui/           peças do sistema visual "Sinalização" (ver .interface-design/system.md)
   components/   editor (AdminPanel, MapStudioEditor), painel de publicação, console da rede
   utils/        rotas (Dijkstra), regras de mapa, QR, calibração de escala
 server/         API FastAPI

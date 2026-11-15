@@ -249,6 +249,7 @@ export function calculateIndoorRoute(
 
   // 5. Agrupamento por segmentos de piso
   const floorNameMap = new Map(map.floors.map(f => [f.id, f.name]));
+  const elevationMap = new Map(map.floors.map(f => [f.id, f.elevation]));
   const floorSegments: RouteResult['floorSegments'] = [];
   const instructions: RouteInstruction[] = [];
 
@@ -263,7 +264,7 @@ export function calculateIndoorRoute(
     floorId: startNode.floorId,
     floorName: floorNameMap.get(startNode.floorId) || 'Piso',
     title: 'Início da rota',
-    description: `Partida de ${startNode.label || 'Entrada B (Acesso Entregadores)'}.`,
+    description: `Partida de ${startNode.label || 'sua posição'}.`,
     iconType: startNode.type === 'courier_parking' ? 'dock' : 'start',
     estimatedSeconds: 5
   });
@@ -282,16 +283,15 @@ export function calculateIndoorRoute(
       }
 
       const targetFloorName = floorNameMap.get(edge.targetFloorId) || edge.targetFloorId;
+      const goingUp = (elevationMap.get(edge.targetFloorId) ?? 0) >= (elevationMap.get(currentFloorId) ?? 0);
       instructions.push({
         id: `inst-vert-${i}`,
         floorId: currentFloorId,
         floorName: floorNameMap.get(currentFloorId) || '',
-        title: `Use o ${edge.connectorName || 'elevador de serviço'}`,
-        description: `Suba até o ${targetFloorName}.`,
+        title: `Use ${edge.connectorName || 'o acesso entre pisos'}`,
+        description: `${goingUp ? 'Suba' : 'Desça'} até ${targetFloorName}.`,
         iconType: edge.connectorType === 'stairs' ? 'stairs' : edge.connectorType === 'escalator' ? 'escalator' : 'elevator',
-        estimatedSeconds: 30,
-        hasPhoto: true,
-        photoDescription: `${edge.connectorName || 'Elevador de serviço'} – acesso exclusivo`
+        estimatedSeconds: 30
       });
 
       currentFloorId = edge.targetFloorId;
@@ -329,7 +329,7 @@ export function calculateIndoorRoute(
     id: 'inst-dest',
     floorId: targetNode.floorId,
     floorName: floorNameMap.get(targetNode.floorId) || 'Piso',
-    title: 'Chegada ao restaurante',
+    title: 'Chegada',
     description: `Você chegou: ${targetNode.label || 'Ponto de Retirada'}.`,
     iconType: 'destination',
     estimatedSeconds: 5

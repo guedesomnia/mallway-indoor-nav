@@ -1,28 +1,12 @@
 import React, { useState } from 'react';
+import { Download, ImagePlus, Link2, MapPin, MousePointer2, PenLine, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { adminApi } from '../api/admin';
 import { ApiError } from '../api/http';
-import { 
-  BuildingMap, 
-  StoreUnit, 
-  WayNode, 
-  WayEdge, 
-  Point, 
-  CategoryType
-} from '../types/map';
-import { 
-  Plus, 
-  Trash2, 
-  Download, 
-  Upload, 
-  Layers, 
-  RotateCcw, 
-  Crosshair, 
-  MousePointer, 
-  Pencil, 
-  Link2, 
-  HelpCircle,
-  Image as ImageIcon
-} from 'lucide-react';
+import type { BuildingMap, CategoryType, Point, StoreUnit, WayNode, WayNodeType } from '../types/map';
+import { resolveUnitDoorNode } from '../utils/mapRules';
+import { CATEGORY_LABEL } from '../ui/kit';
+
+export type EditorTool = 'select' | 'draw_unit' | 'add_node' | 'add_edge';
 
 interface MapStudioEditorProps {
   buildingMap: BuildingMap;
@@ -31,12 +15,31 @@ interface MapStudioEditorProps {
   onFloorChange: (floorId: string) => void;
   selectedUnit: StoreUnit | null;
   onSelectUnit: (unit: StoreUnit | null) => void;
-  editorTool: 'select' | 'draw_unit' | 'add_node' | 'add_edge';
-  setEditorTool: (tool: 'select' | 'draw_unit' | 'add_node' | 'add_edge') => void;
+  onEditUnit: (unit: StoreUnit) => void;
+  selectedNodeId: string | null;
+  onSelectNode: (nodeId: string | null) => void;
+  editorTool: EditorTool;
+  setEditorTool: (tool: EditorTool) => void;
   draftPoints: Point[];
   onClearDraftPoints: () => void;
-  onResetToDefaultMap: () => void;
+  onDiscard: () => void;
 }
+
+const TOOLS: { id: EditorTool; label: string; icon: typeof MapPin; hint: string }[] = [
+  { id: 'select', label: 'Selecionar', icon: MousePointer2, hint: 'Clique numa loja ou num ponto para ver e editar. Arraste para mover o mapa.' },
+  { id: 'draw_unit', label: 'Loja', icon: PenLine, hint: 'Clique nos cantos da loja. Comece pela porta: o primeiro canto vira a entrada da loja.' },
+  { id: 'add_node', label: 'Ponto', icon: MapPin, hint: 'Clique nos corredores por onde as pessoas passam: cruzamentos, portas e entradas.' },
+  { id: 'add_edge', label: 'Ligar', icon: Link2, hint: 'Clique em um ponto e depois em outro para criar o corredor entre eles.' },
+];
+
+const NODE_TYPE_LABEL: Record<WayNodeType, string> = {
+  corridor: 'Corredor',
+  entrance: 'Entrada',
+  courier_parking: 'Ponto de entregadores',
+  qr_anchor: 'Placa extra (QR)',
+  dock: 'Doca',
+  vertical_connector: 'Acesso entre pisos',
+};
 
 export const MapStudioEditor: React.FC<MapStudioEditorProps> = ({
   buildingMap,
@@ -45,22 +48,26 @@ export const MapStudioEditor: React.FC<MapStudioEditorProps> = ({
   onFloorChange,
   selectedUnit,
   onSelectUnit,
+  onEditUnit,
+  selectedNodeId,
+  onSelectNode,
   editorTool,
   setEditorTool,
   draftPoints,
   onClearDraftPoints,
-  onResetToDefaultMap
+  onDiscard,
 }) => {
   const [isStoreModalOpen, setIsStoreModalOpen] = useState(false);
   const [newStoreName, setNewStoreName] = useState('');
   const [newStoreCode, setNewStoreCode] = useState('');
   const [newStoreCategory, setNewStoreCategory] = useState<CategoryType>('food');
-  const [newStoreDescription, setNewStoreDescription] = useState('');
-  const [hasCourierPickup, setHasCourierPickup] = useState(true);
-  const [courierWindowName, setCourierWindowName] = useState('Balcão de Motoboy');
-  const [courierNotes, setCourierNotes] = useState('');
-
+  const [newStoreWindow, setNewStoreWindow] = useState('');
   const [uploading, setUploading] = useState(false);
+
+  const floor = buildingMap.floors.find((f) => f.id === activeFloorId) ?? buildingMap.floors[0];
+  const selectedNode = selectedNodeId ? buildingMap.nodes.find((n) => n.id === selectedNodeId) : undefined;
+  const floorNodes = buildingMap.nodes.filter((n) => n.floorId === activeFloorId);
+  const tool = TOOLS.find((t) => t.id === editorTool) ?? TOOLS[0];
 
   // A planta vai para o servidor (convertida para WebP e com nome por hash). Nunca embutida no JSON do mapa.
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -70,15 +77,12 @@ export const MapStudioEditor: React.FC<MapStudioEditorProps> = ({
     setUploading(true);
     try {
       const res = await adminApi.uploadImage(buildingMap.id, file);
-      const floor = buildingMap.floors.find(f => f.id === activeFloorId);
       onUpdateMap({
         ...buildingMap,
-        floors: buildingMap.floors.map(f =>
-          f.id === activeFloorId ? { ...f, backgroundImage: res.url, backgroundOpacity: f.backgroundOpacity ?? 0.35 } : f
-        )
+        floors: buildingMap.floors.map((f) => (f.id === activeFloorId ? { ...f, backgroundImage: res.url, backgroundOpacity: f.backgroundOpacity ?? 0.95 } : f)),
       });
-      if (floor && Math.abs((res.width / res.height) / (floor.width / floor.height) - 1) > 0.03) {
-        alert('Atenção: a proporção desta planta é diferente da área do mapa. Ajuste a largura/altura do piso ou o desenho ficará distorcido.');
+      if (floor && Math.abs(res.width / res.height / (floor.width / floor.height) - 1) > 0.03) {
+        alert('Atenção: a proporção desta planta é diferente da área do mapa. O desenho pode ficar distorcido.');
       }
     } catch (err) {
       alert(err instanceof ApiError ? err.message : 'Falha ao enviar a imagem.');
@@ -87,354 +91,276 @@ export const MapStudioEditor: React.FC<MapStudioEditorProps> = ({
     }
   };
 
-  const handleSaveStore = () => {
+  const handleSaveStore = (e: React.FormEvent) => {
+    e.preventDefault();
     if (!newStoreName.trim() || draftPoints.length < 3) return;
-
-    const doorPoint = { ...draftPoints[0] };
-
     const stamp = Date.now();
-    const newUnit: StoreUnit = {
+    const door = { ...draftPoints[0] };
+    const unit: StoreUnit = {
       id: `unit-${stamp}`,
-      doorNodeId: `node-${stamp}`,
       floorId: activeFloorId,
       name: newStoreName.trim(),
       code: newStoreCode.trim() || undefined,
       category: newStoreCategory,
       polygon: [...draftPoints],
-      door: doorPoint,
-      description: newStoreDescription.trim() || undefined,
-      courierPickup: hasCourierPickup ? {
-        isRestricted: true,
-        windowName: courierWindowName.trim() || 'Balcão de Retirada Delivery',
-        notes: courierNotes.trim() || undefined
-      } : undefined
+      door,
+      doorNodeId: `node-${stamp}`,
+      courierPickup: newStoreWindow.trim() ? { isRestricted: false, windowName: newStoreWindow.trim() } : undefined,
     };
-
-    const newNode: WayNode = {
-      id: `node-${stamp}`,
-      floorId: activeFloorId,
-      x: doorPoint.x,
-      y: doorPoint.y,
-      type: 'corridor',
-      label: `Porta ${newStoreName}`
-    };
-
-    onUpdateMap({
-      ...buildingMap,
-      units: [...buildingMap.units, newUnit],
-      nodes: [...buildingMap.nodes, newNode]
-    });
-
+    const node: WayNode = { id: `node-${stamp}`, floorId: activeFloorId, x: door.x, y: door.y, type: 'corridor', label: `Porta ${unit.name}` };
+    onUpdateMap({ ...buildingMap, units: [...buildingMap.units, unit], nodes: [...buildingMap.nodes, node] });
     onClearDraftPoints();
     setIsStoreModalOpen(false);
     setNewStoreName('');
     setNewStoreCode('');
-    setNewStoreDescription('');
-    setEditorTool('select');
+    setNewStoreWindow('');
+    setEditorTool('add_edge'); // próximo passo natural: ligar a porta ao corredor
+    onSelectNode(node.id);
   };
 
-  const handleDeleteSelectedUnit = () => {
-    if (!selectedUnit) return;
-    if (!confirm(`Remover a loja "${selectedUnit.name}" do mapa?`)) return;
+  const updateNode = (patch: Partial<WayNode>) => {
+    if (!selectedNode) return;
+    onUpdateMap({ ...buildingMap, nodes: buildingMap.nodes.map((n) => (n.id === selectedNode.id ? { ...n, ...patch } : n)) });
+  };
+
+  const deleteNode = () => {
+    if (!selectedNode) return;
+    const edges = buildingMap.edges.filter((ed) => ed.nodeA === selectedNode.id || ed.nodeB === selectedNode.id).length;
+    if (!confirm(`Apagar este ponto${edges ? ` e ${edges} ${edges === 1 ? 'ligação' : 'ligações'}` : ''}?`)) return;
     onUpdateMap({
       ...buildingMap,
-      units: buildingMap.units.filter(u => u.id !== selectedUnit.id)
+      nodes: buildingMap.nodes.filter((n) => n.id !== selectedNode.id),
+      edges: buildingMap.edges.filter((ed) => ed.nodeA !== selectedNode.id && ed.nodeB !== selectedNode.id),
+      units: buildingMap.units.map((u) => (u.doorNodeId === selectedNode.id ? { ...u, doorNodeId: undefined } : u)),
+      verticalConnectors: buildingMap.verticalConnectors.map((vc) => ({ ...vc, connections: vc.connections.filter((c) => c.nodeId !== selectedNode.id) })),
     });
+    onSelectNode(null);
+  };
+
+  const deleteUnit = () => {
+    if (!selectedUnit) return;
+    if (!confirm(`Remover a loja "${selectedUnit.name}" do mapa?`)) return;
+    onUpdateMap({ ...buildingMap, units: buildingMap.units.filter((u) => u.id !== selectedUnit.id) });
     onSelectUnit(null);
   };
 
+  const setUnitDoor = (nodeId: string) => {
+    if (!selectedUnit) return;
+    const node = buildingMap.nodes.find((n) => n.id === nodeId);
+    const next = { ...selectedUnit, doorNodeId: nodeId || undefined, door: node ? { x: node.x, y: node.y } : selectedUnit.door };
+    onUpdateMap({ ...buildingMap, units: buildingMap.units.map((u) => (u.id === selectedUnit.id ? next : u)) });
+    onSelectUnit(next);
+  };
+
   const handleExportJson = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(buildingMap, null, 2));
-    const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `${buildingMap.id || 'barrashopping-mapa'}.json`);
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
+    const url = URL.createObjectURL(new Blob([JSON.stringify(buildingMap, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${buildingMap.id}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   };
 
   const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        try {
-          const parsed = JSON.parse(event.target?.result as string);
-          if (Array.isArray(parsed.floors) && Array.isArray(parsed.units) && Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
-            if (confirm(`Substituir TODO o mapa atual por "${parsed.name ?? file.name}"? Você poderá desfazer recarregando do servidor antes de publicar.`)) {
-              onUpdateMap({ ...parsed, id: buildingMap.id });
-            }
-          } else {
-            alert('Este JSON não é um mapa válido (faltam pisos, lojas, pontos ou conexões).');
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const parsed = JSON.parse(event.target?.result as string);
+        if (Array.isArray(parsed.floors) && Array.isArray(parsed.units) && Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
+          if (confirm(`Substituir TODO o mapa atual por "${parsed.name ?? file.name}"? Dá para desfazer recarregando do servidor antes de publicar.`)) {
+            onUpdateMap({ ...parsed, id: buildingMap.id });
           }
-        } catch {
-          alert('Arquivo JSON inválido.');
+        } else {
+          alert('Este arquivo não é um mapa válido (faltam pisos, lojas, pontos ou conexões).');
         }
-      };
-      reader.readAsText(file);
-    }
+      } catch {
+        alert('Arquivo JSON inválido.');
+      }
+    };
+    reader.readAsText(file);
   };
 
+  const unitDoor = selectedUnit ? resolveUnitDoorNode(buildingMap, selectedUnit) : null;
+
   return (
-    <div className="flex flex-col h-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
-      <div className="p-3 bg-slate-950/90 border-b border-slate-800">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <span className="p-1.5 rounded-lg bg-blue-500/20 text-blue-400">
-              <Pencil className="w-4 h-4" />
-            </span>
-            <h3 className="font-bold text-xs text-white uppercase tracking-wider">
-              Map Studio • {buildingMap.name}
-            </h3>
-          </div>
-          <button
-            onClick={onResetToDefaultMap}
-            className="text-[11px] text-slate-400 hover:text-slate-200 flex items-center gap-1 hover:underline"
-          >
-            <RotateCcw className="w-3 h-3" />
-            Descartar e recarregar
-          </button>
+    <div className="flex h-full flex-col bg-papel">
+      <div className="space-y-3 border-b border-linha p-4">
+        <div className="segmentado" role="group" aria-label="Ferramenta">
+          {TOOLS.map((t) => (
+            <button key={t.id} type="button" aria-pressed={editorTool === t.id} onClick={() => setEditorTool(t.id)} title={t.label} className="!h-11 flex-col !gap-0.5 !text-[11px]">
+              <t.icon size={16} />
+              {t.label}
+            </button>
+          ))}
         </div>
-
-        <div className="grid grid-cols-4 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs">
-          <button
-            onClick={() => setEditorTool('select')}
-            className={`p-2 rounded-lg flex flex-col items-center gap-1 transition-all ${
-              editorTool === 'select'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-            title="Mover e Inspecionar"
-          >
-            <MousePointer className="w-4 h-4" />
-            <span className="text-[10px]">Mover</span>
-          </button>
-
-          <button
-            onClick={() => setEditorTool('draw_unit')}
-            className={`p-2 rounded-lg flex flex-col items-center gap-1 transition-all ${
-              editorTool === 'draw_unit'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-            title="Desenhar Loja / Restaurante"
-          >
-            <Pencil className="w-4 h-4" />
-            <span className="text-[10px]">Loja</span>
-          </button>
-
-          <button
-            onClick={() => setEditorTool('add_node')}
-            className={`p-2 rounded-lg flex flex-col items-center gap-1 transition-all ${
-              editorTool === 'add_node'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-            title="Criar Ponto de Passagem (Waypoint)"
-          >
-            <Crosshair className="w-4 h-4" />
-            <span className="text-[10px]">Ponto</span>
-          </button>
-
-          <button
-            onClick={() => setEditorTool('add_edge')}
-            className={`p-2 rounded-lg flex flex-col items-center gap-1 transition-all ${
-              editorTool === 'add_edge'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-            title="Ligar Pontos (Corredor)"
-          >
-            <Link2 className="w-4 h-4" />
-            <span className="text-[10px]">Corredor</span>
-          </button>
-        </div>
+        <p className="text-[13px] leading-snug text-grafite">{tool.hint}</p>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-        <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-slate-300 flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-blue-400" />
-              Andar Selecionado:
+      <div className="flex-1 space-y-5 overflow-y-auto p-4">
+        <section>
+          <h3 className="rotulo mb-2">Piso</h3>
+          <select value={activeFloorId} onChange={(e) => onFloorChange(e.target.value)} className="campo campo-sm" aria-label="Piso">
+            {buildingMap.floors.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <span className={`etiqueta ${floor?.scaleCalibrated ? 'etiqueta-saida' : 'etiqueta-alerta'}`}>
+              {floor?.scaleCalibrated ? `Escala ${floor.metersPerPixel?.toFixed(3)} m/px` : 'Escala não calibrada'}
             </span>
-            <select
-              value={activeFloorId}
-              onChange={(e) => onFloorChange(e.target.value)}
-              className="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-slate-200 font-medium text-xs focus:outline-none"
-            >
-              {buildingMap.floors.map(floor => (
-                <option key={floor.id} value={floor.id}>
-                  {floor.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="text-[11px] text-slate-400 block mb-1">
-              Planta Arquitetônica de Decalque (PNG/JPG):
-            </label>
-            <label className="flex items-center justify-center gap-2 p-2 border border-dashed border-slate-700 hover:border-blue-500 rounded-xl cursor-pointer bg-slate-900/60 hover:bg-slate-900 transition-colors">
-              <ImageIcon className="w-4 h-4 text-slate-400" />
-              <span className="text-[11px] text-slate-300">Carregar Imagem da Planta</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="hidden"
-              />
+            <label className={`btn btn-sm btn-contorno cursor-pointer ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
+              <ImagePlus size={14} />
+              {uploading ? 'Enviando…' : floor?.backgroundImage ? 'Trocar planta' : 'Enviar planta'}
+              <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageUpload} className="hidden" />
             </label>
           </div>
-        </div>
+        </section>
 
         {editorTool === 'draw_unit' && (
-          <div className="p-3 bg-blue-950/30 border border-blue-800/40 rounded-xl space-y-2">
-            <span className="font-bold text-blue-300 block">
-              Desenhando Novo Restaurante / Sala
-            </span>
-            <p className="text-[11px] text-slate-400">
-              Clique no mapa para marcar os cantos da loja.
+          <section className="rounded-[12px] bg-faixa-clara p-3">
+            <p className="num text-[14px] font-semibold text-asfalto">
+              {draftPoints.length} {draftPoints.length === 1 ? 'canto marcado' : 'cantos marcados'}
             </p>
-            <div className="flex items-center justify-between pt-1">
-              <span className="font-mono text-blue-400 text-xs">
-                {draftPoints.length} pontos marcados
-              </span>
-              <div className="flex gap-2">
-                <button
-                  disabled={draftPoints.length === 0}
-                  onClick={onClearDraftPoints}
-                  className="px-2 py-1 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 disabled:opacity-50 text-[11px]"
-                >
-                  Limpar
-                </button>
-                <button
-                  disabled={draftPoints.length < 3}
-                  onClick={() => setIsStoreModalOpen(true)}
-                  className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-bold disabled:opacity-50 text-[11px]"
-                >
-                  Salvar Loja
-                </button>
-              </div>
+            <div className="mt-2 flex gap-2">
+              <button type="button" disabled={draftPoints.length === 0} onClick={onClearDraftPoints} className="btn btn-sm btn-contorno">
+                Limpar
+              </button>
+              <button type="button" disabled={draftPoints.length < 3} onClick={() => setIsStoreModalOpen(true)} className="btn btn-sm btn-asfalto flex-1">
+                Concluir loja
+              </button>
             </div>
-          </div>
+          </section>
+        )}
+
+        {selectedNode && (
+          <section>
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="rotulo">Ponto selecionado</h3>
+              <button type="button" onClick={() => onSelectNode(null)} className="text-[12px] font-medium text-concreto hover:text-asfalto">
+                Fechar
+              </button>
+            </div>
+            <div className="space-y-3">
+              <label className="block">
+                <span className="rotulo-campo">Nome (aparece nas instruções)</span>
+                <input value={selectedNode.label ?? ''} onChange={(e) => updateNode({ label: e.target.value || undefined })} placeholder="Ex.: Entrada Rua A, Cruzamento norte" className="campo campo-sm" />
+              </label>
+              <label className="block">
+                <span className="rotulo-campo">Tipo</span>
+                <select value={selectedNode.type} onChange={(e) => updateNode({ type: e.target.value as WayNodeType })} className="campo campo-sm">
+                  {(Object.keys(NODE_TYPE_LABEL) as WayNodeType[]).map((t) => (
+                    <option key={t} value={t}>
+                      {NODE_TYPE_LABEL[t]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" onClick={deleteNode} className="btn btn-sm btn-contorno w-full text-alerta">
+                <Trash2 size={14} /> Apagar ponto
+              </button>
+            </div>
+          </section>
         )}
 
         {selectedUnit && (
-          <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
-            <div className="flex items-center justify-between">
-              <h4 className="font-bold text-white text-xs">{selectedUnit.name}</h4>
-              <button
-                onClick={handleDeleteSelectedUnit}
-                className="p-1 text-red-400 hover:bg-red-950/50 rounded"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
+          <section>
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="rotulo">Loja selecionada</h3>
+              <button type="button" onClick={() => onSelectUnit(null)} className="text-[12px] font-medium text-concreto hover:text-asfalto">
+                Fechar
               </button>
             </div>
-            <div className="text-slate-400 text-[11px] space-y-0.5">
-              <div><strong className="text-slate-300">Código:</strong> {selectedUnit.code || 'N/A'}</div>
-              <div><strong className="text-slate-300">Andar:</strong> {buildingMap.floors.find(f => f.id === selectedUnit.floorId)?.name}</div>
-              {selectedUnit.courierPickup && (
-                <div className="text-amber-400 pt-1">
-                  <strong>Retirada:</strong> {selectedUnit.courierPickup.windowName}
-                </div>
-              )}
+            <p className="text-[16px] font-semibold leading-tight">{selectedUnit.name}</p>
+            <p className="text-[13px] text-concreto">{[selectedUnit.code, CATEGORY_LABEL[selectedUnit.category]].filter(Boolean).join(' · ')}</p>
+            <label className="mt-3 block">
+              <span className="rotulo-campo">Ponto da porta</span>
+              <select value={selectedUnit.doorNodeId ?? unitDoor?.id ?? ''} onChange={(e) => setUnitDoor(e.target.value)} className="campo campo-sm">
+                <option value="">Nenhum</option>
+                {floorNodes.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.label || n.id}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!unitDoor && <p className="aviso mt-2">Sem ponto de porta, o app não consegue levar ninguém até esta loja.</p>}
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => onEditUnit(selectedUnit)} className="btn btn-sm btn-contorno">
+                Editar dados
+              </button>
+              <button type="button" onClick={deleteUnit} className="btn btn-sm btn-contorno text-alerta">
+                <Trash2 size={14} /> Remover
+              </button>
             </div>
-          </div>
+          </section>
         )}
-
-        <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 text-[11px] text-slate-400 space-y-1">
-          <span className="font-bold text-slate-300 flex items-center gap-1">
-            <HelpCircle className="w-3.5 h-3.5 text-blue-400" />
-            Como criar rotas:
-          </span>
-          <p>1. Crie <strong>Pontos</strong> nos corredores por onde o entregador passa.</p>
-          <p>2. Use a ferramenta <strong>Corredor</strong> para clicar no ponto A e depois no ponto B.</p>
-          <p>3. O algoritmo <strong>Dijkstra</strong> calcula o menor caminho instantaneamente.</p>
-        </div>
       </div>
 
-      <div className="p-3 bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-2">
-        <label className="flex-1 flex items-center justify-center gap-1.5 py-2 px-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl cursor-pointer text-xs font-bold transition-colors">
-          <Upload className="w-3.5 h-3.5" />
-          <span>Importar</span>
-          <input
-            type="file"
-            accept=".json"
-            onChange={handleImportJson}
-            className="hidden"
-          />
+      <div className="grid grid-cols-3 gap-2 border-t border-linha p-3">
+        <label className="btn btn-sm btn-contorno cursor-pointer">
+          <Upload size={14} /> Importar
+          <input type="file" accept=".json,application/json" onChange={handleImportJson} className="hidden" />
         </label>
-
-        <button
-          onClick={handleExportJson}
-          className="flex-1 flex items-center justify-center gap-1.5 py-2 px-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-colors"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Exportar</span>
+        <button type="button" onClick={handleExportJson} className="btn btn-sm btn-contorno">
+          <Download size={14} /> Exportar
+        </button>
+        <button type="button" onClick={onDiscard} className="btn btn-sm btn-contorno" title="Descartar alterações não salvas e recarregar do servidor">
+          <RotateCcw size={14} /> Desfazer
         </button>
       </div>
 
       {isStoreModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-              <h3 className="font-bold text-white text-xs">
-                Cadastrar Restaurante / Loja
-              </h3>
-              <button onClick={() => setIsStoreModalOpen(false)} className="text-slate-400">✕</button>
+        <div className="modal-fundo">
+          <form onSubmit={handleSaveStore} role="dialog" aria-label="Nova loja" className="modal max-w-[420px]">
+            <header className="flex items-start justify-between gap-4 px-6 pt-6">
+              <h2 className="titulo text-[26px]">Nova loja</h2>
+              <button type="button" onClick={() => setIsStoreModalOpen(false)} aria-label="Fechar" className="btn-icone -mr-2 -mt-2">
+                <X size={20} />
+              </button>
+            </header>
+            <div className="space-y-4 px-6 py-5">
+              <label className="block">
+                <span className="rotulo-campo">Nome</span>
+                <input required autoFocus value={newStoreName} onChange={(e) => setNewStoreName(e.target.value)} className="campo" />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="rotulo-campo">Número</span>
+                  <input value={newStoreCode} onChange={(e) => setNewStoreCode(e.target.value)} placeholder="Loja 210" className="campo" />
+                </label>
+                <label className="block">
+                  <span className="rotulo-campo">Categoria</span>
+                  <select value={newStoreCategory} onChange={(e) => setNewStoreCategory(e.target.value as CategoryType)} className="campo">
+                    {(Object.keys(CATEGORY_LABEL) as CategoryType[]).map((c) => (
+                      <option key={c} value={c}>
+                        {CATEGORY_LABEL[c]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <label className="block">
+                <span className="rotulo-campo">Balcão de retirada (opcional)</span>
+                <input value={newStoreWindow} onChange={(e) => setNewStoreWindow(e.target.value)} placeholder="Ex.: Balcão lateral" className="campo" />
+              </label>
+              <p className="nota">Depois de salvar, ligue a porta da loja a um ponto de corredor com a ferramenta “Ligar”.</p>
             </div>
-
-            <div className="space-y-2 text-xs">
-              <div>
-                <label className="text-slate-400 block mb-1">Nome:</label>
-                <input
-                  type="text"
-                  placeholder="Ex: Outback Steakhouse"
-                  value={newStoreName}
-                  onChange={(e) => setNewStoreName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-400 block mb-1">Número / Loja:</label>
-                <input
-                  type="text"
-                  placeholder="Ex: Loja 261"
-                  value={newStoreCode}
-                  onChange={(e) => setNewStoreCode(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-400 block mb-1">Balcão de Delivery (Motoboy):</label>
-                <input
-                  type="text"
-                  placeholder="Ex: Balcão Lateral - Exclusivo Motoboy"
-                  value={courierWindowName}
-                  onChange={(e) => setCourierWindowName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-white focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
-              <button
-                onClick={() => setIsStoreModalOpen(false)}
-                className="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs"
-              >
+            <footer className="flex justify-end gap-2 border-t border-linha px-6 py-4">
+              <button type="button" onClick={() => setIsStoreModalOpen(false)} className="btn btn-contorno">
                 Cancelar
               </button>
-              <button
-                onClick={handleSaveStore}
-                className="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold"
-              >
-                Salvar
+              <button type="submit" className="btn btn-asfalto">
+                Salvar loja
               </button>
-            </div>
-          </div>
+            </footer>
+          </form>
         </div>
       )}
     </div>

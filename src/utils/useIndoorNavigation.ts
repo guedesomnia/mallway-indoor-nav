@@ -99,7 +99,7 @@ export function useIndoorNavigation(
       setHeading(angle);
     }
 
-    const totalMeters = routeResult?.totalDistanceMeters || 100;
+    const totalMeters = floorSegment?.distanceMeters || routeResult?.totalDistanceMeters || 100;
     setRemainingDistance(totalMeters);
     setRemainingTime(routeResult?.estimatedMinutes || 2);
     setProgressPercent(0);
@@ -165,7 +165,7 @@ export function useIndoorNavigation(
     const progress = (clampedDist / totalLengthPxRef.current);
     setProgressPercent(Math.round(progress * 100));
 
-    const totalMeters = routeResult?.totalDistanceMeters || 120;
+    const totalMeters = floorSegment?.distanceMeters || routeResult?.totalDistanceMeters || 120;
     const remMeters = Math.max(0, Math.round(totalMeters * (1 - progress)));
     setRemainingDistance(remMeters);
     setRemainingTime(Math.max(1, Math.ceil(remMeters / 60)));
@@ -183,7 +183,7 @@ export function useIndoorNavigation(
   // Avançar manualmente ou por passo físico
   const stepForward = useCallback((meters: number = 1.0) => {
     if (totalLengthPxRef.current === 0) return;
-    const totalMeters = routeResult?.totalDistanceMeters || 120;
+    const totalMeters = floorSegment?.distanceMeters || routeResult?.totalDistanceMeters || 120;
     const pxPerMeter = totalLengthPxRef.current / totalMeters;
     const deltaPx = meters * pxPerMeter;
 
@@ -208,7 +208,7 @@ export function useIndoorNavigation(
     }
 
     const walkingSpeedMps = 1.35 * simulationSpeed; // metros por segundo
-    const totalMeters = routeResult?.totalDistanceMeters || 120;
+    const totalMeters = floorSegment?.distanceMeters || routeResult?.totalDistanceMeters || 120;
     const pxPerMeter = totalLengthPxRef.current > 0 && totalMeters > 0 
       ? totalLengthPxRef.current / totalMeters 
       : 1;

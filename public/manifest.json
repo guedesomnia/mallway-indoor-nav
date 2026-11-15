@@ -1,11 +1,11 @@
 {
-  "name": "MallWay Pro - Geolocalização Indoor & Delivery",
+  "name": "MallWay — rotas dentro do shopping",
   "short_name": "MallWay",
-  "description": "Sistema de micro-geolocalização e rotas indoor tipo Waze para shoppings, entregadores e clientes.",
+  "description": "Rotas a pé da entrada até a loja, dentro do shopping.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#020617",
-  "theme_color": "#020617",
+  "background_color": "#16181c",
+  "theme_color": "#16181c",
   "orientation": "portrait",
   "icons": [
     {

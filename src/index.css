@@ -1,285 +1,323 @@
 @import "tailwindcss";
+@import "@fontsource/barlow/latin-400.css";
+@import "@fontsource/barlow/latin-500.css";
+@import "@fontsource/barlow/latin-600.css";
+@import "@fontsource/barlow/latin-700.css";
+@import "@fontsource/barlow-semi-condensed/latin-600.css";
+@import "@fontsource/barlow-semi-condensed/latin-700.css";
 
-* {
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
+/*
+ * Sistema visual "Sinalização".
+ * O app fala como placa de shopping: asfalto (tinta), piso (fundo), papel (superfície) e um único acento,
+ * o amarelo da faixa pintada no chão. Verde de saída só para "chegou"; laranja de alerta só para problema.
+ * Profundidade: bordas finas, sem sombras decorativas. Raios: 8 (controles) · 14 (cartões) · 20 (folhas).
+ */
+@theme {
+  --font-sans: "Barlow", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sign: "Barlow Semi Condensed", "Barlow", ui-sans-serif, system-ui, sans-serif;
+
+  --color-asfalto: #16181c;
+  --color-asfalto-2: #25282e;
+  --color-asfalto-3: #363a42;
+  --color-grafite: #4b5058;
+  --color-concreto: #848992;
+  --color-piso: #f4f3ef;
+  --color-trilho: #e9e7e1;
+  --color-papel: #ffffff;
+  --color-linha: rgb(22 24 28 / 0.1);
+  --color-linha-forte: rgb(22 24 28 / 0.2);
+  --color-faixa: #ffc21a;
+  --color-faixa-forte: #f0b000;
+  --color-faixa-clara: #fff4cf;
+  --color-saida: #0e7a45;
+  --color-saida-clara: #e3f3ea;
+  --color-alerta: #c2410c;
+  --color-alerta-clara: #fcebe3;
 }
 
-body {
-  margin: 0;
-  padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
-  background: #f0f2f5;
-  -webkit-font-smoothing: antialiased;
-  overscroll-behavior: none;
-}
+/* Regras de elemento ficam na camada base: fora de camadas elas venceriam as classes de componente. */
+@layer base {
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-#root {
-  min-height: 100vh;
-}
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
 
-/* Mobile phone frame */
-.phone-frame {
-  background: #1c1c1e;
-  border-radius: 52px;
-  padding: 12px;
-  box-shadow:
-    0 0 0 2px #3a3a3c,
-    0 25px 80px rgba(0,0,0,0.4),
-    inset 0 0 0 1px rgba(255,255,255,0.08);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.phone-screen {
-  border-radius: 44px;
-  overflow: hidden;
-  background: #ffffff;
-  position: relative;
-}
-
-/* ========================================================================= */
-/* OTIMIZAÇÕES CRÍTICAS PARA DISPOSITIVOS MÓVEIS REAIS (IPHONE & ANDROID) */
-/* Quando acessado diretamente pelo smartphone, vira tela cheia nativa 100dvh */
-/* ========================================================================= */
-.phone-content-area {
-  height: 750px;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-}
-
-@media (max-width: 768px) {
   body {
-    background: #020617;
-    position: fixed;
-    width: 100vw;
-    height: 100dvh;
-    overflow: hidden;
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--color-asfalto);
+    background: var(--color-piso);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   #root {
-    width: 100vw;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+    min-height: 100dvh;
   }
 
-  .phone-frame {
-    background: transparent !important;
-    border-radius: 0 !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    width: 100vw !important;
-    max-width: 100vw !important;
-    min-height: 100dvh !important;
-    height: 100dvh !important;
-    flex: 1 1 0% !important;
-    display: flex !important;
-    flex-direction: column !important;
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
   }
 
-  .phone-screen {
-    border-radius: 0 !important;
-    min-height: 100dvh !important;
-    height: 100dvh !important;
-    flex: 1 1 0% !important;
-    display: flex !important;
-    flex-direction: column !important;
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
-    overflow: hidden !important;
+  button {
+    cursor: pointer;
   }
 
-  .phone-content-area {
-    height: 100% !important;
-    flex: 1 1 0% !important;
-    min-height: 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
+  :focus-visible {
+    outline: 2px solid var(--color-asfalto);
+    outline-offset: 2px;
   }
 
-  .simulated-notch {
-    display: none !important;
-  }
-
-  .simulated-status-bar {
-    display: none !important;
+  .sobre-escuro :focus-visible,
+  .placa :focus-visible {
+    outline-color: var(--color-faixa);
   }
 }
 
-/* Dynamic Island Mockup (iPhone 16 Pro) */
-.dynamic-island {
-  width: 124px;
-  height: 32px;
-  background: #000000;
-  border-radius: 20px;
-  transition: all 0.25s ease;
-}
-
-/* Punch Hole Mockup (Samsung Galaxy S24) */
-.android-punch-hole {
-  width: 14px;
-  height: 14px;
-  background: #000000;
-  border-radius: 50%;
-}
-
-/* Status bar */
-.status-bar {
-  background: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 24px 6px;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.2px;
-}
-
-/* Smooth transitions */
-.screen-enter {
-  animation: slideInRight 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.screen-exit {
-  animation: slideOutLeft 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@keyframes slideInRight {
-  from { transform: translateX(100%); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
-}
-
-@keyframes slideOutLeft {
-  from { transform: translateX(0); opacity: 1; }
-  to { transform: translateX(-30%); opacity: 0; }
-}
-
-/* Route animation */
-@keyframes dashFlow {
-  to { stroke-dashoffset: -20; }
-}
-
-.route-line {
-  animation: dashFlow 1s linear infinite;
-}
-
-/* Pulse for "you are here" */
-@keyframes pulse-ring {
-  0% { transform: scale(0.8); opacity: 1; }
-  100% { transform: scale(2.4); opacity: 0; }
-}
-
-.pulse-ring {
-  animation: pulse-ring 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-
-/* Admin sidebar */
-.sidebar-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  color: #64748b;
-  transition: all 0.15s ease;
-}
-
-.sidebar-item:hover {
-  background: #f1f5f9;
-  color: #0f172a;
-}
-
-.sidebar-item.active {
-  background: #dbeafe;
-  color: #1d4ed8;
-  font-weight: 600;
-}
-
-/* Chart bars */
-@keyframes barGrow {
-  from { transform: scaleY(0); transform-origin: bottom; }
-  to { transform: scaleY(1); transform-origin: bottom; }
-}
-
-.bar-animate {
-  animation: barGrow 0.6s ease-out forwards;
-}
-
-/* Card hover */
-.metric-card {
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.metric-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-}
-
-/* Route dot pulse on map */
-@keyframes dotPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.6; transform: scale(1.3); }
-}
-
-.dot-pulse {
-  animation: dotPulse 1.4s ease-in-out infinite;
-}
-
-/* Scrollbar */
-::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: var(--color-linha-forte); border-radius: 6px; }
 
-/* Green success button */
-.btn-primary {
-  background: linear-gradient(135deg, #16a34a, #15803d);
-  color: white;
-  border: none;
-  border-radius: 14px;
-  padding: 16px 24px;
-  font-size: 16px;
-  font-weight: 700;
-  width: 100%;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: all 0.15s ease;
-  letter-spacing: -0.3px;
+@layer components {
+  /* Rótulo de placa: pequeno, caixa alta, espaçado */
+  .rotulo {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-concreto);
+  }
+
+  /* Numerais de sinalização: metros, minutos, versões */
+  .num {
+    font-family: var(--font-sign);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .titulo {
+    font-family: var(--font-sign);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    user-select: none;
+    transition: background-color 140ms ease, box-shadow 140ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1), opacity 140ms ease;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-lg { height: 56px; font-size: 17px; border-radius: 12px; }
+  .btn-sm { height: 36px; padding: 0 12px; font-size: 13px; border-radius: 8px; gap: 6px; }
+
+  .btn-sinal { background: var(--color-faixa); color: var(--color-asfalto); }
+  .btn-sinal:hover:not(:disabled) { background: var(--color-faixa-forte); }
+
+  .btn-asfalto { background: var(--color-asfalto); color: #fff; }
+  .btn-asfalto:hover:not(:disabled) { background: var(--color-asfalto-2); }
+
+  .btn-contorno { background: var(--color-papel); color: var(--color-asfalto); box-shadow: inset 0 0 0 1px var(--color-linha-forte); }
+  .btn-contorno:hover:not(:disabled) { background: var(--color-piso); }
+
+  .btn-fantasma { background: transparent; color: var(--color-grafite); }
+  .btn-fantasma:hover:not(:disabled) { background: var(--color-linha); color: var(--color-asfalto); }
+
+  .btn-escuro-contorno { background: transparent; color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22); }
+  .btn-escuro-contorno:hover:not(:disabled) { background: rgb(255 255 255 / 0.08); }
+
+  .btn-perigo { background: var(--color-alerta); color: #fff; }
+
+  /* Botão quadrado só com ícone (área de toque de 44px) */
+  .btn-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    transition: background-color 140ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .btn-icone:hover { background: var(--color-linha); }
+  .btn-icone:active { transform: scale(0.95); }
+  .sobre-escuro .btn-icone:hover,
+  .placa .btn-icone:hover { background: rgb(255 255 255 / 0.1); }
+
+  .cartao {
+    background: var(--color-papel);
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px var(--color-linha);
+  }
+
+  /* A placa: bloco de asfalto com texto claro. É a assinatura do produto. */
+  .placa {
+    background: var(--color-asfalto);
+    color: #fff;
+    border-radius: 14px;
+  }
+
+  /* Campos são rebaixados (mais escuros que a superfície) e clareiam ao focar */
+  .campo {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: var(--color-trilho);
+    font-size: 16px; /* abaixo de 16px o Safari do iPhone dá zoom ao focar o campo */
+    outline: none;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  .campo::placeholder { color: var(--color-concreto); }
+  .campo:focus { background: var(--color-papel); border-color: var(--color-asfalto); }
+  textarea.campo { height: auto; padding: 10px 12px; }
+  .campo-sm { height: 36px; font-size: 13px; border-radius: 8px; padding: 0 10px; }
+
+  .etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--color-trilho);
+    color: var(--color-grafite);
+    white-space: nowrap;
+  }
+  .etiqueta-saida { background: var(--color-saida-clara); color: var(--color-saida); }
+  .etiqueta-alerta { background: var(--color-alerta-clara); color: var(--color-alerta); }
+  .etiqueta-faixa { background: var(--color-faixa); color: var(--color-asfalto); }
+
+  /* Aviso em linha (problema que pede ação) e nota (informação) */
+  .aviso {
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.4;
+    background: var(--color-alerta-clara);
+    color: #7c2d12;
+  }
+  .nota {
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.4;
+    background: var(--color-faixa-clara);
+    color: #5c4400;
+  }
+
+  /* Diálogo */
+  .modal-fundo {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgb(22 24 28 / 0.55);
+  }
+  .modal {
+    width: 100%;
+    max-height: 90dvh;
+    overflow-y: auto;
+    background: var(--color-papel);
+    border-radius: 20px;
+    box-shadow: 0 0 0 1px var(--color-linha), 0 30px 80px -20px rgb(22 24 28 / 0.45);
+    animation: tela-entra 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .rotulo-campo {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-grafite);
+  }
+
+  /* Seletor segmentado (perfil, abas curtas) */
+  .segmentado {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--color-trilho);
+  }
+  .segmentado > button {
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-grafite);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .segmentado > button[aria-pressed="true"] {
+    background: var(--color-papel);
+    color: var(--color-asfalto);
+    box-shadow: 0 0 0 1px var(--color-linha);
+  }
 }
 
-.btn-primary:hover {
-  transform: scale(1.01);
-  box-shadow: 0 8px 20px rgba(22, 163, 74, 0.35);
+/* Entrada de tela: curta, só opacidade e deslocamento */
+@keyframes tela-entra {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
+.tela-entra { animation: tela-entra 180ms cubic-bezier(0.23, 1, 0.32, 1); }
 
-/* Blue route button */
-.btn-route {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  color: white;
-  border: none;
-  border-radius: 14px;
-  padding: 16px 24px;
-  font-size: 16px;
-  font-weight: 700;
-  width: 100%;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: all 0.15s ease;
-  letter-spacing: -0.3px;
+/* Tracejado da faixa correndo sobre a rota */
+@keyframes faixa-corre {
+  to { stroke-dashoffset: -28; }
 }
+.rota-faixa { animation: faixa-corre 1.2s linear infinite; }
 
-.btn-route:hover {
-  transform: scale(1.01);
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+@keyframes pulso {
+  0% { transform: scale(0.7); opacity: 0.7; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+.pulso { animation: pulso 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; transform-origin: center; transform-box: fill-box; }
+
+@keyframes gira { to { transform: rotate(360deg); } }
+.gira { animation: gira 0.8s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tela-entra, .rota-faixa, .pulso { animation: none; }
+  .btn, .btn-icone { transition: none; }
 }
 
 /* Impressão de placas de QR Code: imprime só a área marcada, em preto sobre branco */

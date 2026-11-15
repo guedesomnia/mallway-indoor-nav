@@ -40,7 +40,7 @@ for (const f of readdirSync(seedDir).filter((x) => x.endsWith('.json'))) {
           if (!!a !== !!b) { structural++; console.log('ALCANÇABILIDADE DIFERE', f, e.id, n.id); continue; }
           if (!a) { if (dist.has(n.id)) { listMismatch++; console.log('LISTA diz alcançável, rota não', f, e.id, n.id); } continue; }
           const sameShape = JSON.stringify(a.floorSegments.map((s) => s.points)) === JSON.stringify(b.floorSegments.map((s) => s.points))
-            && a.instructions.map((i) => i.title).join('|') === b.instructions.map((i) => i.title).join('|');
+            && a.instructions.map((i) => i.iconType).join('|') === b.instructions.map((i) => i.iconType).join('|');
           if (!sameShape) { structural++; console.log('CAMINHO DIFERE', f, e.id, n.id); }
           if (a.totalDistanceMeters !== b.totalDistanceMeters) { metersDiffs++; diffProfiles.add(profile); }
           if (Math.abs((dist.get(n.id) ?? -1) - Math.round(b.totalDistanceMeters)) > 1.01 && Math.abs((dist.get(n.id) ?? -1) - b.totalDistanceMeters) > 1.01) {

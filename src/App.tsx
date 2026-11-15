@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Building2, CheckCircle2, Download, Loader2, LogOut, Rocket, Smartphone } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, Download, LogOut, Smartphone } from 'lucide-react';
 import { ClientApp } from './ClientApp';
 import { LoginScreen, MapErrorScreen, NoMallScreen, Splash } from './components/StateScreens';
 import { adminApi, slugify, type MallSummary } from './api/admin';
@@ -14,6 +14,7 @@ import {
 import { logout, restoreSession, useSession } from './api/session';
 import { useAdminCatalog, type SaveState } from './state/useAdminCatalog';
 import type { BuildingMap } from './types/map';
+import { Marca } from './ui/kit';
 
 // Código da equipe (editor, gráficos, publicação) só é baixado por quem faz login: o entregador baixa um app bem menor.
 const AdminPanel = lazy(() => import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel })));
@@ -34,12 +35,12 @@ function initialMode(): AppSystemMode {
 }
 
 const SAVE_LABEL: Record<SaveState, { text: string; tone: string }> = {
-  idle: { text: 'Sincronizado com o servidor', tone: 'text-slate-400' },
-  dirty: { text: 'Alterações ainda não salvas…', tone: 'text-amber-300' },
-  saving: { text: 'Salvando…', tone: 'text-slate-300' },
-  saved: { text: 'Salvo no servidor', tone: 'text-emerald-300' },
-  conflict: { text: 'Conflito: recarregue o mapa', tone: 'text-red-300' },
-  error: { text: 'Falha ao salvar', tone: 'text-red-300' },
+  idle: { text: 'Tudo salvo', tone: 'text-concreto' },
+  dirty: { text: 'Alterações não salvas…', tone: 'text-grafite' },
+  saving: { text: 'Salvando…', tone: 'text-grafite' },
+  saved: { text: 'Tudo salvo', tone: 'text-saida' },
+  conflict: { text: 'Conflito: recarregue', tone: 'text-alerta' },
+  error: { text: 'Falha ao salvar', tone: 'text-alerta' },
 };
 
 function downloadJson(map: BuildingMap): void {
@@ -169,7 +170,6 @@ export function App() {
             setAdminMallId(draftPreviewMap.id);
             goAdmin('mall_admin');
           }}
-          onOpenMaster={() => goAdmin('master')}
           onOtherMall={(url) => window.location.assign(url)}
         />
       );
@@ -198,7 +198,6 @@ export function App() {
           setAdminMallId(loaded.map.id);
           goAdmin('mall_admin');
         }}
-        onOpenMaster={() => goAdmin('master')}
         onOtherMall={(url) => window.location.assign(url)}
       />
     );
@@ -209,44 +208,42 @@ export function App() {
   if (!isStaff) return <LoginScreen onBackToApp={clientMallId ? () => goAdmin('client_app') : undefined} />;
   if (catalog.loading && catalog.maps.length === 0) return <Splash label="Carregando shoppings…" />;
   if (catalog.loadError) {
-    return (
-      <MapErrorScreen reason="offline" message={catalog.loadError} onRetry={() => void catalog.load()} />
-    );
+    return <MapErrorScreen reason="offline" message={catalog.loadError} onRetry={() => void catalog.load()} />;
   }
 
   const saveInfo = SAVE_LABEL[catalog.saveState];
-  const userBar = (
-    <div className="flex items-center gap-3">
-      <span className={`text-xs font-semibold flex items-center gap-1.5 ${saveInfo.tone}`} aria-live="polite">
-        {catalog.saveState === 'saving' && <Loader2 size={12} className="animate-spin" />}
-        {catalog.saveState === 'saved' && <CheckCircle2 size={12} />}
-        {(catalog.saveState === 'conflict' || catalog.saveState === 'error') && <AlertTriangle size={12} />}
-        {catalog.saveState === 'error' && catalog.saveError ? catalog.saveError : saveInfo.text}
-      </span>
-      <span className="hidden md:inline text-[11px] text-slate-500">{session.user?.email}</span>
-      <button
-        onClick={logout}
-        title="Sair"
-        className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-700"
-      >
-        <LogOut size={14} />
+  const isMaster = session.user?.role === 'master';
+
+  const conta = (
+    <div className="flex items-center gap-1 pl-2">
+      <span className="hidden max-w-[180px] truncate text-[13px] text-concreto xl:inline">{session.user?.email}</span>
+      <button type="button" onClick={logout} className="btn-icone" aria-label="Sair" title="Sair">
+        <LogOut size={18} />
       </button>
     </div>
   );
 
+  const estadoSalvar = (
+    <span className={`flex items-center gap-1.5 text-[13px] font-medium ${saveInfo.tone}`} aria-live="polite">
+      {catalog.saveState === 'saved' && <Check size={14} strokeWidth={2.5} />}
+      {(catalog.saveState === 'conflict' || catalog.saveState === 'error') && <AlertTriangle size={14} />}
+      {catalog.saveState === 'error' && catalog.saveError ? catalog.saveError : saveInfo.text}
+    </span>
+  );
+
   const conflictBanner = catalog.conflict && (
-    <div role="alert" className="bg-red-950 border-b border-red-800 text-red-100 text-xs px-6 py-2.5 flex flex-wrap items-center gap-3">
-      <AlertTriangle size={14} className="shrink-0" />
-      <span className="flex-1 min-w-[16rem]">
+    <div role="alert" className="flex shrink-0 flex-wrap items-center gap-3 bg-alerta px-6 py-2.5 text-[14px] text-white">
+      <AlertTriangle size={16} className="shrink-0" />
+      <span className="min-w-[16rem] flex-1">
         {catalog.conflict.updatedBy ?? 'Outra pessoa'} salvou alterações neste mapa antes de você. As suas últimas alterações
         <strong> não foram gravadas</strong> e nada foi sobrescrito.
       </span>
       {adminMap && (
-        <button onClick={() => downloadJson(adminMap)} className="px-3 py-1.5 rounded-lg bg-red-900 hover:bg-red-800 font-bold flex items-center gap-1.5">
-          <Download size={12} /> Baixar minha versão
+        <button type="button" onClick={() => downloadJson(adminMap)} className="btn btn-sm btn-escuro-contorno">
+          <Download size={14} /> Baixar minha versão
         </button>
       )}
-      <button onClick={() => void catalog.load()} className="px-3 py-1.5 rounded-lg bg-white text-red-900 font-bold">
+      <button type="button" onClick={() => void catalog.load()} className="btn btn-sm bg-white text-alerta">
         Recarregar do servidor
       </button>
     </div>
@@ -254,37 +251,27 @@ export function App() {
 
   if (mode === 'master') {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col">
-        <header className="bg-slate-900 border-b border-slate-800 px-6 py-3 flex items-center justify-between sticky top-0 z-40">
+      <div className="flex min-h-dvh flex-col bg-piso">
+        <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between border-b border-linha bg-piso/95 px-6 backdrop-blur">
+          <Marca />
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 via-teal-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-              <Building2 className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-white text-sm tracking-tight">MallWay Pro</span>
-                <span className="text-[10px] bg-emerald-500/20 text-emerald-400 font-bold px-2 py-0.5 rounded-full border border-emerald-500/30">
-                  Console da rede
-                </span>
-              </div>
-              <p className="text-slate-400 text-xs">Shoppings, mapas e publicações</p>
-            </div>
+            {estadoSalvar}
+            {conta}
           </div>
-          {userBar}
         </header>
         {conflictBanner}
         <main className="flex-1">
-          <Suspense fallback={<Splash label="Carregando painel…" />}>
-          <MasterTeamDashboard
-            shoppings={catalog.maps}
-            liveVersions={Object.fromEntries(catalog.maps.map((m) => [m.id, catalog.entries[m.id]?.liveVersion ?? null]))}
-            onSelectShoppingForAdmin={(id) => {
-              setAdminMallId(id);
-              goAdmin('mall_admin');
-            }}
-            onSelectShoppingForApp={openClient}
-            onCreateShopping={handleCreate}
-          />
+          <Suspense fallback={<Splash label="Carregando…" />}>
+            <MasterTeamDashboard
+              shoppings={catalog.maps}
+              liveVersions={Object.fromEntries(catalog.maps.map((m) => [m.id, catalog.entries[m.id]?.liveVersion ?? null]))}
+              onSelectShoppingForAdmin={(id) => {
+                setAdminMallId(id);
+                goAdmin('mall_admin');
+              }}
+              onSelectShoppingForApp={openClient}
+              onCreateShopping={handleCreate}
+            />
           </Suspense>
         </main>
       </div>
@@ -295,96 +282,81 @@ export function App() {
     return (
       <MapErrorScreen
         reason="not_found"
-        message={session.user?.role === 'master' ? 'Nenhum shopping cadastrado ainda.' : 'Sua conta ainda não está ligada a nenhum shopping. Fale com a equipe do Mallway.'}
-        onRetry={() => void catalog.load()}
+        message={isMaster ? 'Nenhum shopping cadastrado ainda.' : 'Sua conta ainda não está ligada a nenhum shopping. Fale com a equipe do MallWay.'}
+        onRetry={() => (isMaster ? goAdmin('master') : void catalog.load())}
       />
     );
   }
 
   const entry = catalog.entries[activeAdminId];
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col">
-      <div className="bg-slate-950 border-b border-slate-800 px-6 py-2.5 flex items-center justify-between z-30 gap-4">
-        <div className="flex items-center gap-3 min-w-0">
-          {session.user?.role === 'master' && (
-            <button
-              onClick={() => goAdmin('master')}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-xs font-semibold transition-colors"
-            >
-              <ArrowLeft size={14} />
-              <span>Console da rede</span>
-            </button>
-          )}
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs text-slate-400">Editando:</span>
-            {catalog.maps.length > 1 ? (
-              <select
-                value={activeAdminId}
-                onChange={(e) => setAdminMallId(e.target.value)}
-                className="bg-slate-900 text-white font-bold text-xs rounded-lg px-2.5 py-1 border border-slate-700 outline-none focus:border-emerald-500"
-              >
-                {catalog.maps.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
-                ))}
-              </select>
-            ) : (
-              <span className="text-white font-bold text-xs truncate">{adminMap.name}</span>
-            )}
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${entry?.liveVersion ? 'text-emerald-300 border-emerald-700 bg-emerald-950/50' : 'text-slate-400 border-slate-700'}`}>
-              {entry?.liveVersion ? `No ar: versão ${entry.liveVersion}` : 'Nunca publicado'}
-            </span>
-          </div>
-        </div>
+    <div className="flex h-dvh flex-col overflow-hidden bg-piso">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-linha px-4">
+        {isMaster ? (
+          <button type="button" onClick={() => goAdmin('master')} className="btn btn-sm btn-fantasma -ml-1">
+            <ArrowLeft size={16} /> Shoppings
+          </button>
+        ) : (
+          <Marca compacta />
+        )}
+        <span className="h-5 w-px bg-linha-forte" />
+        {catalog.maps.length > 1 ? (
+          <select
+            value={activeAdminId}
+            onChange={(e) => setAdminMallId(e.target.value)}
+            aria-label="Shopping em edição"
+            className="h-9 max-w-[260px] rounded-[8px] border-0 bg-transparent pr-1 text-[16px] font-semibold outline-none hover:bg-linha"
+          >
+            {catalog.maps.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className="truncate text-[16px] font-semibold">{adminMap.name}</span>
+        )}
+        <span className={`etiqueta ${entry?.liveVersion ? 'etiqueta-saida' : ''}`}>{entry?.liveVersion ? `No ar · v${entry.liveVersion}` : 'Nunca publicado'}</span>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => openClient(activeAdminId)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 rounded-xl text-xs font-bold transition-colors"
-            title="Ver o rascunho como o entregador verá (não publicado)"
-          >
-            <Smartphone size={14} />
-            <span className="hidden sm:inline">Pré-visualizar</span>
+        <div className="ml-auto flex items-center gap-2">
+          {estadoSalvar}
+          <button type="button" onClick={() => openClient(activeAdminId)} className="btn btn-sm btn-contorno" title="Ver o rascunho como o entregador verá">
+            <Smartphone size={15} /> <span className="hidden md:inline">Pré-visualizar</span>
           </button>
-          <button
-            onClick={() => setPublishOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-600/20"
-          >
-            <Rocket size={14} />
-            <span>Validar e publicar</span>
+          <button type="button" onClick={() => setPublishOpen(true)} className="btn btn-sm btn-sinal">
+            Validar e publicar
           </button>
-          {userBar}
+          {conta}
         </div>
-      </div>
+      </header>
       {conflictBanner}
 
-      <Suspense fallback={<Splash label="Carregando editor…" />}>
-      <div className="flex-1">
-        <AdminPanel
-          key={activeAdminId}
-          buildingMap={adminMap}
-          onUpdateMap={catalog.updateMap}
-          onResetMap={() => {
-            if (confirm('Descartar as alterações não salvas e recarregar o mapa do servidor?')) void catalog.load();
-          }}
-          onBackToMaster={() => goAdmin(session.user?.role === 'master' ? 'master' : 'mall_admin')}
-          onOpenClientApp={() => openClient(activeAdminId)}
-        />
+      <div className="min-h-0 flex-1">
+        <Suspense fallback={<Splash label="Carregando editor…" />}>
+          <AdminPanel
+            key={activeAdminId}
+            buildingMap={adminMap}
+            onUpdateMap={catalog.updateMap}
+            onResetMap={() => {
+              if (confirm('Descartar as alterações não salvas e recarregar o mapa do servidor?')) void catalog.load();
+            }}
+          />
+        </Suspense>
       </div>
-      </Suspense>
 
       {publishOpen && (
         <Suspense fallback={null}>
-        <PublishPanel
-          mall={adminMap}
-          saveNow={catalog.saveNow}
-          getRev={catalog.getRev}
-          onMapChange={catalog.updateMap}
-          onLiveVersionChange={(v) => {
-            catalog.setLiveVersion(activeAdminId, v);
-            void catalog.refreshSummaries();
-          }}
-          onClose={() => setPublishOpen(false)}
-        />
+          <PublishPanel
+            mall={adminMap}
+            saveNow={catalog.saveNow}
+            getRev={catalog.getRev}
+            onMapChange={catalog.updateMap}
+            onLiveVersionChange={(v) => {
+              catalog.setLiveVersion(activeAdminId, v);
+              void catalog.refreshSummaries();
+            }}
+            onClose={() => setPublishOpen(false)}
+          />
         </Suspense>
       )}
     </div>
@@ -392,4 +364,3 @@ export function App() {
 }
 
 export default App;
-
