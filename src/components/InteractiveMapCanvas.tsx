@@ -1,11 +1,8 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { 
-  BuildingMap, 
-  StoreUnit, 
-  RouteResult, 
-  Point
-} from '../types/map';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2, Minus, Plus, Scan } from 'lucide-react';
+import type { BuildingMap, Point, RouteResult, StoreUnit } from '../types/map';
+import { useFloorImage } from '../api/planCache';
+import { metersPerPixel } from '../utils/mapRules';
 
 interface InteractiveMapCanvasProps {
   buildingMap: BuildingMap;
@@ -15,6 +12,8 @@ interface InteractiveMapCanvasProps {
   onSelectUnit?: (unit: StoreUnit | null) => void;
   startNodeId?: string | null;
   targetNodeId?: string | null;
+  /** Nome exibido na etiqueta do destino. */
+  targetLabel?: string;
   isEditorMode?: boolean;
   editorTool?: 'select' | 'draw_unit' | 'add_node' | 'add_edge';
   onAddPointToDraft?: (point: Point) => void;
@@ -31,6 +30,28 @@ interface InteractiveMapCanvasProps {
   allowFullscreenToggle?: boolean;
   /** 'nav': mapa do entregador (limpo, sem grafo). 'editor': mostra pontos, conexões e rótulos. */
   variant?: 'nav' | 'editor';
+  /** nav: true enquadra a rota inteira; false segue a posição do usuário. */
+  overview?: boolean;
+  /** nav: incrementar reaplica o enquadramento (ex.: botão "centralizar"). */
+  cameraTick?: number;
+  /** nav: faixa do topo coberta por outros elementos (a placa de manobra), em px. */
+  insetTop?: number;
+  /** nav: chamado quando a pessoa pede para ver a rota inteira. */
+  onRequestOverview?: () => void;
+}
+
+const INK = '#16181c';
+const FAIXA = '#ffc21a';
+const MIN_SCALE = 0.2;
+const MAX_SCALE = 4;
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+const pts = (list: Point[]) => list.map((p) => `${p.x},${p.y}`).join(' ');
+
+/** Comprimento "redondo" para a barra de escala (1, 2, 5 × 10ⁿ metros). */
+function niceMeters(target: number): number {
+  const pow = Math.pow(10, Math.floor(Math.log10(Math.max(target, 0.1))));
+  const n = target / pow;
+  return (n >= 5 ? 5 : n >= 2 ? 2 : 1) * pow;
 }
 
 export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
@@ -41,6 +62,7 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
   onSelectUnit,
   startNodeId,
   targetNodeId,
+  targetLabel,
   isEditorMode = false,
   editorTool = 'select',
   onAddPointToDraft,
@@ -56,159 +78,151 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
   className = '',
   allowFullscreenToggle = true,
   variant = 'editor',
+  overview = true,
+  cameraTick = 0,
+  insetTop = 0,
+  onRequestOverview,
 }) => {
   const isNav = variant === 'nav';
-  const currentFloor = buildingMap.floors.find(f => f.id === activeFloorId) || buildingMap.floors[0];
-  const unitsOnFloor = buildingMap.units.filter(u => u.floorId === activeFloorId);
-  const nodesOnFloor = buildingMap.nodes.filter(n => n.floorId === activeFloorId);
-  const edgesOnFloor = buildingMap.edges.filter(e => e.floorId === activeFloorId);
+  const currentFloor = buildingMap.floors.find((f) => f.id === activeFloorId) || buildingMap.floors[0];
+  const unitsOnFloor = buildingMap.units.filter((u) => u.floorId === activeFloorId);
+  const nodesOnFloor = buildingMap.nodes.filter((n) => n.floorId === activeFloorId);
+  const edgesOnFloor = buildingMap.edges.filter((e) => e.floorId === activeFloorId);
+  const floorW = currentFloor.width || 800;
+  const floorH = currentFloor.height || 600;
+  const mpp = metersPerPixel(currentFloor);
 
-  // Estados de transformação da câmera
   const [scale, setScale] = useState<number>(1);
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [hoveredUnit, setHoveredUnit] = useState<StoreUnit | null>(null);
 
-  // Refs de controle de gestos e ponteiros
   const containerRef = useRef<HTMLDivElement>(null);
   const pointersMapRef = useRef<Map<number, Point>>(new Map());
-  const dragStartRef = useRef<{ clientX: number; clientY: number; panX: number; panY: number }>({ clientX: 0, clientY: 0, panX: 0, panY: 0 });
+  const dragStartRef = useRef({ clientX: 0, clientY: 0, panX: 0, panY: 0 });
   const initialPinchDistanceRef = useRef<number | null>(null);
   const initialPinchScaleRef = useRef<number>(1);
   const dragDistanceMovedRef = useRef<number>(0);
   const wasPannedByUserRef = useRef<boolean>(false);
+  const followZoomSetRef = useRef<boolean>(false);
 
-  const currentFloorRouteSegment = routeResult?.floorSegments.find(
-    seg => seg.floorId === activeFloorId
+  const planSrc = useFloorImage(currentFloor.backgroundImage);
+  const hasPlan = !!planSrc;
+
+  const routeSegment = routeResult?.floorSegments.find((seg) => seg.floorId === activeFloorId);
+  const routePoints = routeSegment && routeSegment.points.length > 1 ? routeSegment.points : null;
+
+  // ---------------------------------------------------------------- enquadramentos
+  const fitToView = useCallback(
+    (padding = 24) => {
+      const el = containerRef.current;
+      if (!el) return;
+      const sx = ((el.clientWidth || 360) - padding * 2) / floorW;
+      const sy = ((el.clientHeight || 500) - padding * 2) / floorH;
+      setScale(clamp(Math.min(sx, sy), MIN_SCALE, 1.8));
+      setPan({ x: 0, y: 0 });
+      wasPannedByUserRef.current = false;
+    },
+    [floorW, floorH],
   );
 
-  // =========================================================================
-  // 1. CÁLCULO DE ENQUADRAMENTO AUTOMÁTICO (AUTO-FIT TO VIEW)
-  // =========================================================================
-  const fitToView = useCallback((padding = 24) => {
-    if (!containerRef.current) return;
-    const containerW = containerRef.current.clientWidth || 360;
-    const containerH = containerRef.current.clientHeight || 500;
-
-    const floorW = currentFloor.width || 800;
-    const floorH = currentFloor.height || 600;
-
-    const scaleX = (containerW - padding * 2) / floorW;
-    const scaleY = (containerH - padding * 2) / floorH;
-    const bestScale = Math.min(Math.max(Math.min(scaleX, scaleY), 0.25), 1.8);
-
-    setScale(isNav && padding !== 0 ? Math.max(bestScale, 0.85) : bestScale);
-    setPan({ x: 0, y: 0 });
-    wasPannedByUserRef.current = false;
-  }, [currentFloor.width, currentFloor.height, isNav]);
-
-  // Inicializa enquadramento ao trocar de andar ou mapa
+  // Editor: enquadra a planta ao abrir ou trocar de piso
   useEffect(() => {
-    // Pequeno delay para garantir que o container calculou seu clientWidth/Height
-    const t = setTimeout(() => {
-      fitToView(28);
-    }, 50);
+    if (isNav) return;
+    const t = setTimeout(() => fitToView(28), 50);
     return () => clearTimeout(t);
-  }, [activeFloorId, buildingMap.id, fitToView]);
+  }, [isNav, activeFloorId, buildingMap.id, fitToView]);
 
-  // =========================================================================
-  // 2. CÂMERA DE ACOMPANHAMENTO WAZE (AUTO-FOLLOW PUCK)
-  // =========================================================================
+  // Navegação · rota inteira: enquadra o trecho deste piso na área visível (abaixo da placa)
   useEffect(() => {
-    if (userPosition && autoFollow && containerRef.current && !isDragging && !wasPannedByUserRef.current) {
-      const floorW = currentFloor.width || 800;
-      const floorH = currentFloor.height || 600;
+    if (!isNav || !overview) return;
+    const el = containerRef.current;
+    if (!el) return;
+    followZoomSetRef.current = false;
+    wasPannedByUserRef.current = false;
+    const cw = el.clientWidth || 360;
+    const availH = (el.clientHeight || 500) - insetTop;
+    const list = routePoints ?? [{ x: 0, y: 0 }, { x: floorW, y: floorH }];
+    const xs = list.map((p) => p.x);
+    const ys = list.map((p) => p.y);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    const bw = Math.max(maxX - minX, 120);
+    const bh = Math.max(maxY - minY, 120);
+    const s = clamp(Math.min((cw - 96) / bw, (availH - 120) / bh), 0.3, 2.4);
+    setScale(s);
+    setPan({
+      x: Math.round(-((minX + maxX) / 2 - floorW / 2) * s),
+      y: Math.round(-((minY + maxY) / 2 - floorH / 2) * s + insetTop / 2),
+    });
+    // routePoints muda de identidade a cada render; a rota em si é identificada por routeResult + piso
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNav, overview, cameraTick, routeResult, activeFloorId, floorW, floorH, insetTop]);
 
-      // O SVG fica centralizado no contêiner e escala a partir do centro (pan 0,0 = planta centralizada).
-      // Para trazer o usuário ao centro da tela, desloca-se o oposto da distância dele ao centro da planta.
-      const targetPanX = -((userPosition.x - floorW / 2) * scale);
-      const targetPanY = -((userPosition.y - floorH / 2) * scale);
-      
-      setPan({ x: Math.round(targetPanX), y: Math.round(targetPanY) });
-    }
-  }, [userPosition, autoFollow, scale, currentFloor.width, currentFloor.height, isDragging]);
-
-  // Se autoFollow for religado externamente (ex: botão Recentralizar), reseta a trava de pan do usuário
+  // Navegação · seguindo: mantém a pessoa no centro da área visível, num zoom de "quarteirão"
   useEffect(() => {
-    if (autoFollow) {
-      wasPannedByUserRef.current = false;
+    if (!isNav || overview || !userPosition || !autoFollow || isDragging) return;
+    const el = containerRef.current;
+    if (!el) return;
+    let s = scale;
+    if (!followZoomSetRef.current) {
+      followZoomSetRef.current = true;
+      s = clamp(((el.clientWidth || 360) / 55) * mpp, 0.7, 2.6); // ~55 m de largura na tela
+      if (Math.abs(s - scale) > 0.01) setScale(s);
     }
-  }, [autoFollow]);
+    wasPannedByUserRef.current = false;
+    setPan({
+      x: Math.round(-(userPosition.x - floorW / 2) * s),
+      y: Math.round(-(userPosition.y - floorH / 2) * s + insetTop / 2),
+    });
+  }, [isNav, overview, userPosition, autoFollow, isDragging, scale, mpp, floorW, floorH, insetTop, cameraTick]);
 
-  // =========================================================================
-  // 3. ZOOM INTELIGENTE (COM OU SEM PONTO FOCAL)
-  // =========================================================================
+  // ---------------------------------------------------------------- zoom e gestos
   const applyZoom = useCallback((delta: number, focalPoint?: { clientX: number; clientY: number }) => {
-    setScale(prevScale => {
-      const newScale = Math.min(Math.max(Number((prevScale + delta).toFixed(2)), 0.25), 3.5);
-      if (newScale === prevScale) return prevScale;
-
-      if (focalPoint && containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect();
-        const cursorX = focalPoint.clientX - rect.left - (rect.width / 2);
-        const cursorY = focalPoint.clientY - rect.top - (rect.height / 2);
-
-        const factor = newScale / prevScale;
-        setPan(prevPan => ({
-          x: Math.round(cursorX - (cursorX - prevPan.x) * factor),
-          y: Math.round(cursorY - (cursorY - prevPan.y) * factor)
-        }));
-      }
-
-      return newScale;
+    setScale((prev) => {
+      const next = clamp(Number((prev * (1 + delta)).toFixed(3)), MIN_SCALE, MAX_SCALE);
+      if (next === prev) return prev;
+      const el = containerRef.current;
+      const rect = el?.getBoundingClientRect();
+      const cx = focalPoint && rect ? focalPoint.clientX - rect.left - rect.width / 2 : 0;
+      const cy = focalPoint && rect ? focalPoint.clientY - rect.top - rect.height / 2 : 0;
+      const factor = next / prev;
+      setPan((p) => ({ x: Math.round(cx - (cx - p.x) * factor), y: Math.round(cy - (cy - p.y) * factor) }));
+      return next;
     });
   }, []);
 
-  // Zoom pela Roda do Mouse centrado no cursor
   const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
     e.stopPropagation();
-    const zoomDelta = e.deltaY < 0 ? 0.15 : -0.15;
-    applyZoom(zoomDelta, { clientX: e.clientX, clientY: e.clientY });
+    applyZoom(e.deltaY < 0 ? 0.15 : -0.13, { clientX: e.clientX, clientY: e.clientY });
   };
 
-  // =========================================================================
-  // 4. SISTEMA UNIVERSAL DE ARRASTO E PINCH (POINTER EVENTS)
-  // =========================================================================
+  const markUserPan = () => {
+    if (!wasPannedByUserRef.current) {
+      wasPannedByUserRef.current = true;
+      onUserPan?.();
+    }
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Permite interagir normalmente com botões do HUD flutuante
-    if ((e.target as HTMLElement).closest('button') || (e.target as HTMLElement).closest('.hud-control')) {
-      return;
+    if ((e.target as HTMLElement).closest('button') || (e.target as HTMLElement).closest('.hud-control')) return;
+    if (isEditorMode && (editorTool === 'draw_unit' || editorTool === 'add_node')) return;
+    try {
+      containerRef.current?.setPointerCapture(e.pointerId);
+    } catch {
+      /* captura indisponível */
     }
-
-    // Se estiver no editor e com ferramenta ativa de desenhar/adicionar nós, delega
-    if (isEditorMode && (editorTool === 'draw_unit' || editorTool === 'add_node')) {
-      return;
-    }
-
-    const container = containerRef.current;
-    if (container) {
-      try {
-        container.setPointerCapture(e.pointerId);
-      } catch {
-        // fallback se falhar setPointerCapture
-      }
-    }
-
     pointersMapRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragDistanceMovedRef.current = 0;
-
-    // Se for o 1º dedo/mouse
     if (pointersMapRef.current.size === 1) {
-      dragStartRef.current = {
-        clientX: e.clientX,
-        clientY: e.clientY,
-        panX: pan.x,
-        panY: pan.y
-      };
+      dragStartRef.current = { clientX: e.clientX, clientY: e.clientY, panX: pan.x, panY: pan.y };
       setIsDragging(true);
-    } 
-    // Se for o 2º dedo (início de Pinch-to-zoom)
-    else if (pointersMapRef.current.size === 2) {
-      const pts = Array.from(pointersMapRef.current.values());
-      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      initialPinchDistanceRef.current = dist;
+    } else if (pointersMapRef.current.size === 2) {
+      const list = Array.from(pointersMapRef.current.values());
+      initialPinchDistanceRef.current = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y);
       initialPinchScaleRef.current = scale;
       setIsDragging(true);
     }
@@ -216,102 +230,60 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!pointersMapRef.current.has(e.pointerId)) return;
-
-    // Atualiza posição do ponteiro
     pointersMapRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-    // Cenário 1: Pinch-to-zoom com 2 dedos
     if (pointersMapRef.current.size === 2 && initialPinchDistanceRef.current !== null) {
-      const pts = Array.from(pointersMapRef.current.values());
-      const currentDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      const ratio = currentDist / initialPinchDistanceRef.current;
-      const targetScale = Math.min(Math.max(initialPinchScaleRef.current * ratio, 0.25), 3.5);
-      setScale(Number(targetScale.toFixed(2)));
-      wasPannedByUserRef.current = true;
-      onUserPan?.();
+      const list = Array.from(pointersMapRef.current.values());
+      const ratio = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) / initialPinchDistanceRef.current;
+      setScale(clamp(Number((initialPinchScaleRef.current * ratio).toFixed(3)), MIN_SCALE, MAX_SCALE));
+      markUserPan();
       return;
     }
-
-    // Cenário 2: Pan regular com 1 ponteiro (mouse ou 1 dedo)
     if (pointersMapRef.current.size === 1) {
       const dx = e.clientX - dragStartRef.current.clientX;
       const dy = e.clientY - dragStartRef.current.clientY;
-      dragDistanceMovedRef.current += Math.hypot(dx, dy);
-
-      // Limiar para diferenciar clique de arrasto
-      if (Math.abs(dx) > 3 || Math.abs(dy) > 3 || dragDistanceMovedRef.current > 4) {
-        if (!wasPannedByUserRef.current) {
-          wasPannedByUserRef.current = true;
-          onUserPan?.();
-        }
-      }
-
-      setPan({
-        x: dragStartRef.current.panX + dx,
-        y: dragStartRef.current.panY + dy
-      });
+      dragDistanceMovedRef.current = Math.max(dragDistanceMovedRef.current, Math.hypot(dx, dy));
+      if (dragDistanceMovedRef.current > 4) markUserPan();
+      setPan({ x: dragStartRef.current.panX + dx, y: dragStartRef.current.panY + dy });
     }
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     pointersMapRef.current.delete(e.pointerId);
-
-    const container = containerRef.current;
-    if (container) {
-      try {
-        container.releasePointerCapture(e.pointerId);
-      } catch {
-        // ignore
-      }
+    try {
+      containerRef.current?.releasePointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
     }
-
     if (pointersMapRef.current.size === 0) {
       setIsDragging(false);
       initialPinchDistanceRef.current = null;
     } else if (pointersMapRef.current.size === 1) {
-      // Se sobrou 1 dedo após soltar o outro, reseta referência de pan
-      const remainingPt = Array.from(pointersMapRef.current.values())[0];
-      dragStartRef.current = {
-        clientX: remainingPt.x,
-        clientY: remainingPt.y,
-        panX: pan.x,
-        panY: pan.y
-      };
+      const rest = Array.from(pointersMapRef.current.values())[0];
+      dragStartRef.current = { clientX: rest.x, clientY: rest.y, panX: pan.x, panY: pan.y };
       initialPinchDistanceRef.current = null;
     }
   };
 
-  // Clique no canvas (trata criação de nós no Map Studio)
   const handleCanvasClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    // Se houve arrasto superior a 5px, não trata como clique no mapa
-    if (dragDistanceMovedRef.current > 6) {
-      return;
-    }
-
-    if (isEditorMode && onAddPointToDraft) {
-      const svg = e.currentTarget;
-      const rect = svg.getBoundingClientRect();
-      const clientX = e.clientX - rect.left;
-      const clientY = e.clientY - rect.top;
-      
-      const x = Math.round((clientX / rect.width) * currentFloor.width);
-      const y = Math.round((clientY / rect.height) * currentFloor.height);
-
-      if (x >= 0 && x <= currentFloor.width && y >= 0 && y <= currentFloor.height) {
-        onAddPointToDraft({ x, y });
-      }
-    }
+    if (dragDistanceMovedRef.current > 6 || !isEditorMode || !onAddPointToDraft) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * floorW);
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * floorH);
+    if (x >= 0 && x <= floorW && y >= 0 && y <= floorH) onAddPointToDraft({ x, y });
   };
 
-  const INK = '#16181c';
-  const FAIXA = '#ffc21a';
-  const hasPlan = !!currentFloor.backgroundImage;
-  const routePoints = (pts: Point[]) => pts.map(p => `${p.x},${p.y}`).join(' ');
-  const routeToDraw = remainingPath && remainingPath.length > 1
-    ? remainingPath
-    : currentFloorRouteSegment && currentFloorRouteSegment.points.length > 1
-    ? currentFloorRouteSegment.points
-    : null;
+  // ---------------------------------------------------------------- desenho
+  // k converte "px de tela" em unidades do mapa: traços, pinos e rótulos mantêm o tamanho em qualquer zoom.
+  const k = 1 / scale;
+  const routeToDraw = remainingPath && remainingPath.length > 1 ? remainingPath : routePoints;
+  const showStoreLabels = isEditorMode || !hasPlan || scale >= 0.9;
+  const targetNode = targetNodeId ? nodesOnFloor.find((n) => n.id === targetNodeId) : undefined;
+  const startNode = startNodeId ? nodesOnFloor.find((n) => n.id === startNodeId) : undefined;
+  const labelW = targetLabel ? Math.min(220, targetLabel.length * 7.2 + 22) : 0;
+
+  const scaleBarMeters = niceMeters((72 * mpp) / scale);
+  const scaleBarPx = (scaleBarMeters / mpp) * scale;
 
   return (
     <div
@@ -324,26 +296,28 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       onWheel={handleWheel}
-      style={{
-        cursor: isDragging ? 'grabbing' : isEditorMode && editorTool !== 'select' ? 'crosshair' : 'grab',
-        touchAction: 'none'
-      }}
+      style={{ cursor: isDragging ? 'grabbing' : isEditorMode && editorTool !== 'select' ? 'crosshair' : 'grab', touchAction: 'none' }}
     >
       {/* Controles de zoom */}
       <div
-        className={`hud-control absolute right-3 z-20 flex flex-col overflow-hidden rounded-[10px] bg-papel shadow-[0_0_0_1px_var(--color-linha-forte)] ${
-          isNav ? 'top-[calc(env(safe-area-inset-top)+100px)]' : 'top-3'
-        }`}
+        className="hud-control absolute right-3 z-20 flex flex-col overflow-hidden rounded-[10px] bg-papel shadow-[0_0_0_1px_var(--color-linha-forte)]"
+        style={{ top: isNav ? insetTop + 12 : 12 }}
       >
-        <button type="button" onClick={() => applyZoom(0.25)} className="flex h-10 w-10 items-center justify-center text-asfalto hover:bg-piso" aria-label="Aproximar">
+        <button type="button" onClick={() => applyZoom(0.3)} className="flex h-10 w-10 items-center justify-center text-asfalto hover:bg-piso" aria-label="Aproximar">
           <Plus size={18} />
         </button>
         <span className="h-px bg-linha" />
-        <button type="button" onClick={() => applyZoom(-0.25)} className="flex h-10 w-10 items-center justify-center text-asfalto hover:bg-piso" aria-label="Afastar">
+        <button type="button" onClick={() => applyZoom(-0.23)} className="flex h-10 w-10 items-center justify-center text-asfalto hover:bg-piso" aria-label="Afastar">
           <Minus size={18} />
         </button>
         <span className="h-px bg-linha" />
-        <button type="button" onClick={() => fitToView(0)} className="flex h-10 w-10 items-center justify-center text-asfalto hover:bg-piso" aria-label="Ver a planta inteira">
+        <button
+          type="button"
+          onClick={() => (isNav && onRequestOverview ? onRequestOverview() : fitToView(24))}
+          className="flex h-10 w-10 items-center justify-center text-asfalto hover:bg-piso"
+          aria-label={isNav ? 'Ver a rota inteira' : 'Ver a planta inteira'}
+          title={isNav ? 'Ver a rota inteira' : 'Ver a planta inteira'}
+        >
           <Scan size={17} />
         </button>
         {!isNav && allowFullscreenToggle && (
@@ -364,53 +338,75 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
         </div>
       )}
 
+      {/* Barra de escala: só quando a escala do piso foi medida */}
+      {currentFloor.scaleCalibrated && (
+        <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col items-start gap-0.5">
+          <span className="num rounded-[4px] bg-papel/85 px-1 text-[11px] font-semibold text-grafite">{scaleBarMeters} m</span>
+          <span className="block h-1.5 border-x-2 border-b-2 border-asfalto" style={{ width: Math.round(scaleBarPx) }} />
+        </div>
+      )}
+
       <svg
         id="map-canvas-svg"
-        width={currentFloor.width}
-        height={currentFloor.height}
-        viewBox={`0 0 ${currentFloor.width} ${currentFloor.height}`}
+        width={floorW}
+        height={floorH}
+        viewBox={`0 0 ${floorW} ${floorH}`}
         onClick={handleCanvasClick}
         style={{
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`,
           transformOrigin: 'center center',
-          transition: isDragging ? 'none' : 'transform 0.16s cubic-bezier(0.23, 1, 0.32, 1)',
-          willChange: 'transform'
+          transition: isDragging ? 'none' : 'transform 0.22s cubic-bezier(0.23, 1, 0.32, 1)',
+          willChange: 'transform',
         }}
         className="pointer-events-auto shrink-0 overflow-visible"
       >
         {/* Piso */}
-        <rect width={currentFloor.width} height={currentFloor.height} rx="10" fill="#ffffff" stroke="rgba(22,24,28,0.14)" strokeWidth="1.5" />
+        <rect width={floorW} height={floorH} rx={10} fill={hasPlan ? '#ffffff' : '#eceae4'} stroke="rgba(22,24,28,0.16)" strokeWidth={1.5 * k} />
 
+        {/* Planta enviada: fica em segundo plano (dessaturada na navegação) para a rota se destacar */}
         {hasPlan && (
           <image
-            href={currentFloor.backgroundImage}
+            href={planSrc}
             x="0"
             y="0"
-            width={currentFloor.width}
-            height={currentFloor.height}
-            opacity={currentFloor.backgroundOpacity ?? 0.95}
+            width={floorW}
+            height={floorH}
+            opacity={isNav ? 0.6 : currentFloor.backgroundOpacity ?? 0.95}
             preserveAspectRatio="xMidYMid slice"
+            style={isNav ? { filter: 'grayscale(1) contrast(0.95) brightness(1.04)' } : undefined}
           />
         )}
 
-        {/* Conexões do grafo: só no editor */}
+        {/* Sem planta: o app desenha os corredores como caminhos largos, a partir das ligações cadastradas */}
+        {!hasPlan && (
+          <g className="pointer-events-none">
+            {edgesOnFloor.map((edge) => {
+              const a = buildingMap.nodes.find((n) => n.id === edge.nodeA);
+              const b = buildingMap.nodes.find((n) => n.id === edge.nodeB);
+              if (!a || !b) return null;
+              return <line key={edge.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#ffffff" strokeWidth={Math.max(24, 16 * k)} strokeLinecap="round" />;
+            })}
+          </g>
+        )}
+
+        {/* Ligações do grafo: só no editor */}
         {!isNav && (
           <g className="pointer-events-none">
-            {edgesOnFloor.map(edge => {
-              const nodeA = buildingMap.nodes.find(n => n.id === edge.nodeA);
-              const nodeB = buildingMap.nodes.find(n => n.id === edge.nodeB);
-              if (!nodeA || !nodeB) return null;
+            {edgesOnFloor.map((edge) => {
+              const a = buildingMap.nodes.find((n) => n.id === edge.nodeA);
+              const b = buildingMap.nodes.find((n) => n.id === edge.nodeB);
+              if (!a || !b) return null;
               return (
                 <line
                   key={edge.id}
-                  x1={nodeA.x}
-                  y1={nodeA.y}
-                  x2={nodeB.x}
-                  y2={nodeB.y}
+                  x1={a.x}
+                  y1={a.y}
+                  x2={b.x}
+                  y2={b.y}
                   stroke={edge.courierOnly ? '#b98300' : INK}
-                  strokeWidth={edge.courierOnly ? 3 : 2}
-                  strokeDasharray={edge.courierOnly ? '7 5' : undefined}
-                  opacity={edge.courierOnly ? 0.9 : 0.35}
+                  strokeWidth={(edge.courierOnly ? 3 : 2) * k}
+                  strokeDasharray={edge.courierOnly ? `${7 * k} ${5 * k}` : undefined}
+                  opacity={edge.courierOnly ? 0.9 : 0.4}
                 />
               );
             })}
@@ -419,62 +415,52 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
 
         {/* Lojas */}
         <g>
-          {unitsOnFloor.map(unit => {
+          {unitsOnFloor.map((unit) => {
             const isSelected = selectedUnitId === unit.id;
             const isHovered = hoveredUnit?.id === unit.id;
-            const avgX = unit.polygon.reduce((acc, pt) => acc + pt.x, 0) / (unit.polygon.length || 1);
-            const avgY = unit.polygon.reduce((acc, pt) => acc + pt.y, 0) / (unit.polygon.length || 1);
-            const showLabel = !hasPlan || isSelected || isHovered || isEditorMode;
-
+            const n = unit.polygon.length || 1;
+            const cx = unit.polygon.reduce((acc, p) => acc + p.x, 0) / n;
+            const cy = unit.polygon.reduce((acc, p) => acc + p.y, 0) / n;
+            const label = (showStoreLabels || isHovered) && !(isNav && isSelected);
             return (
               <g
                 key={unit.id}
-                className="cursor-pointer"
+                className={isNav ? undefined : 'cursor-pointer'}
                 onClick={(e) => {
                   if (dragDistanceMovedRef.current <= 6) {
                     e.stopPropagation();
                     onSelectUnit?.(unit);
                   }
                 }}
-                onMouseEnter={() => setHoveredUnit(unit)}
+                onMouseEnter={() => !isNav && setHoveredUnit(unit)}
                 onMouseLeave={() => setHoveredUnit(null)}
               >
                 <polygon
-                  points={unit.polygon.map(pt => `${pt.x},${pt.y}`).join(' ')}
-                  fill={isSelected ? FAIXA : isHovered ? 'rgba(22,24,28,0.10)' : hasPlan ? 'rgba(255,255,255,0.01)' : '#f4f3ef'}
-                  fillOpacity={isSelected && hasPlan ? 0.55 : 1}
-                  stroke={isSelected ? INK : hasPlan ? (isEditorMode ? 'rgba(22,24,28,0.35)' : 'transparent') : 'rgba(22,24,28,0.22)'}
-                  strokeWidth={isSelected ? 2.5 : 1.25}
+                  points={pts(unit.polygon)}
+                  fill={isSelected ? FAIXA : isHovered ? 'rgba(22,24,28,0.10)' : hasPlan ? 'rgba(255,255,255,0.01)' : '#d9d6ce'}
+                  fillOpacity={isSelected && hasPlan ? 0.7 : 1}
+                  stroke={isSelected ? INK : hasPlan ? (isEditorMode ? 'rgba(22,24,28,0.4)' : 'transparent') : '#ffffff'}
+                  strokeWidth={(isSelected ? 2.5 : hasPlan ? 1.25 : 2) * k}
                   strokeLinejoin="round"
-                  strokeDasharray={hasPlan && isEditorMode && !isSelected ? '4 3' : undefined}
+                  strokeDasharray={hasPlan && isEditorMode && !isSelected ? `${4 * k} ${3 * k}` : undefined}
                 />
-
-                {showLabel && (
-                  <g className="pointer-events-none select-none">
-                    <text
-                      x={avgX}
-                      y={avgY + 4}
-                      textAnchor="middle"
-                      fill={INK}
-                      fontSize="12"
-                      fontWeight="600"
-                      stroke="#ffffff"
-                      strokeWidth={hasPlan ? 3 : 0}
-                      paintOrder="stroke"
-                    >
-                      {unit.name}
-                    </text>
-                    {unit.code && !hasPlan && (
-                      <text x={avgX} y={avgY + 18} textAnchor="middle" fill="#848992" fontSize="10" fontWeight="500">
-                        {unit.code}
-                      </text>
-                    )}
-                  </g>
+                {label && (
+                  <text
+                    x={cx}
+                    y={cy + 4 * k}
+                    textAnchor="middle"
+                    fill={INK}
+                    fontSize={11.5 * k}
+                    fontWeight={600}
+                    stroke="#ffffff"
+                    strokeWidth={3 * k}
+                    paintOrder="stroke"
+                    className="pointer-events-none select-none"
+                  >
+                    {unit.name}
+                  </text>
                 )}
-
-                {isEditorMode && unit.door && (
-                  <circle cx={unit.door.x} cy={unit.door.y} r="4" fill="#ffffff" stroke={INK} strokeWidth="1.5" />
-                )}
+                {isEditorMode && unit.door && <circle cx={unit.door.x} cy={unit.door.y} r={3.5 * k} fill="#ffffff" stroke={INK} strokeWidth={1.5 * k} />}
               </g>
             );
           })}
@@ -483,88 +469,98 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
         {/* Contorno em construção (editor) */}
         {isEditorMode && draftPoints.length > 0 && (
           <g>
-            {draftPoints.length > 1 && (
-              <polyline points={routePoints(draftPoints)} fill="rgba(255,194,26,0.25)" stroke={INK} strokeWidth="2" strokeDasharray="5 4" />
-            )}
-            {draftPoints.map((pt, idx) => (
-              <circle key={idx} cx={pt.x} cy={pt.y} r="4.5" fill={FAIXA} stroke={INK} strokeWidth="1.5" />
+            {draftPoints.length > 1 && <polyline points={pts(draftPoints)} fill="rgba(255,194,26,0.25)" stroke={INK} strokeWidth={2 * k} strokeDasharray={`${5 * k} ${4 * k}`} />}
+            {draftPoints.map((p, idx) => (
+              <circle key={idx} cx={p.x} cy={p.y} r={4.5 * k} fill={FAIXA} stroke={INK} strokeWidth={1.5 * k} />
             ))}
           </g>
         )}
 
-        {/* Rota: faixa de asfalto com tracejado amarelo, como pintura no chão */}
+        {/* Rota: faixa de asfalto com tracejado amarelo, como pintura no chão. Espessura fixa na tela. */}
         {traversedPath && traversedPath.length > 1 && (
-          <polyline points={routePoints(traversedPath)} fill="none" stroke="#848992" strokeOpacity="0.55" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points={pts(traversedPath)} fill="none" stroke="#848992" strokeOpacity={0.6} strokeWidth={7 * k} strokeLinecap="round" strokeLinejoin="round" />
         )}
         {routeToDraw && (
           <g className="pointer-events-none">
-            <polyline points={routePoints(routeToDraw)} fill="none" stroke="#ffffff" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" />
-            <polyline points={routePoints(routeToDraw)} fill="none" stroke={INK} strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+            <polyline points={pts(routeToDraw)} fill="none" stroke="#ffffff" strokeWidth={15 * k} strokeLinecap="round" strokeLinejoin="round" />
+            <polyline points={pts(routeToDraw)} fill="none" stroke={INK} strokeWidth={10 * k} strokeLinecap="round" strokeLinejoin="round" />
             <polyline
-              points={routePoints(routeToDraw)}
+              points={pts(routeToDraw)}
               fill="none"
               stroke={FAIXA}
-              strokeWidth="3"
-              strokeLinecap="butt"
+              strokeWidth={2.75 * k}
               strokeLinejoin="round"
-              strokeDasharray="14 14"
-              className="rota-faixa"
+              strokeDasharray={`${11 * k} ${11 * k}`}
+              style={{ strokeDashoffset: 0, animation: `faixa-corre-k 1.1s linear infinite`, ['--dash' as string]: `${-22 * k}px` }}
             />
           </g>
         )}
 
-        {/* Pontos: partida e destino sempre; os demais só no editor */}
-        <g>
-          {nodesOnFloor.map(node => {
-            const isStart = node.id === startNodeId;
-            const isTarget = node.id === targetNodeId;
-            const isSelected = node.id === selectedNodeId;
-            if (!isEditorMode && !isStart && !isTarget) return null;
-            const isEntry = node.type === 'entrance' || node.type === 'courier_parking' || node.type === 'qr_anchor';
+        {/* Pontos do grafo (editor) */}
+        {isEditorMode && (
+          <g>
+            {nodesOnFloor.map((node) => {
+              const isSelected = node.id === selectedNodeId;
+              const isEntry = node.type === 'entrance' || node.type === 'courier_parking' || node.type === 'qr_anchor';
+              const isVertical = node.type === 'vertical_connector' || !!node.connectorId;
+              return (
+                <g
+                  key={node.id}
+                  transform={`translate(${node.x}, ${node.y}) scale(${k})`}
+                  className="cursor-pointer"
+                  onClick={(e) => {
+                    if (dragDistanceMovedRef.current <= 6) {
+                      e.stopPropagation();
+                      onCanvasNodeClick?.(node.id);
+                    }
+                  }}
+                >
+                  <circle r={14} fill="transparent" />
+                  {isVertical ? (
+                    <rect x={-6} y={-6} width={12} height={12} rx={2} fill={isSelected ? FAIXA : '#ffffff'} stroke={INK} strokeWidth={2} />
+                  ) : (
+                    <circle r={isSelected ? 7.5 : isEntry ? 6.5 : 5} fill={isSelected ? FAIXA : isEntry ? INK : '#ffffff'} stroke={INK} strokeWidth={isSelected ? 2.5 : 1.75} />
+                  )}
+                  {node.label && (
+                    <text y={-11} textAnchor="middle" fill={INK} fontSize={10} fontWeight={600} stroke="#ffffff" strokeWidth={3} paintOrder="stroke" className="pointer-events-none">
+                      {node.label}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+          </g>
+        )}
 
-            return (
-              <g
-                key={node.id}
-                transform={`translate(${node.x}, ${node.y})`}
-                className={isEditorMode ? 'cursor-pointer' : 'pointer-events-none'}
-                onClick={(e) => {
-                  if (dragDistanceMovedRef.current <= 6) {
-                    e.stopPropagation();
-                    onCanvasNodeClick?.(node.id);
-                  }
-                }}
-              >
-                {isTarget ? (
-                  <>
-                    <circle r="13" fill={INK} stroke="#ffffff" strokeWidth="3" />
-                    <circle r="5" fill={FAIXA} />
-                  </>
-                ) : isStart ? (
-                  <circle r="7" fill="#ffffff" stroke={INK} strokeWidth="3" />
-                ) : (
-                  <circle
-                    r={isSelected ? 7.5 : node.connectorId || node.type === 'vertical_connector' ? 6.5 : isEntry ? 6.5 : 5}
-                    fill={isSelected ? FAIXA : isEntry ? INK : '#ffffff'}
-                    stroke={INK}
-                    strokeWidth={isSelected ? 2.5 : 1.75}
-                  />
-                )}
+        {/* Partida */}
+        {isNav && startNode && (
+          <g transform={`translate(${startNode.x}, ${startNode.y}) scale(${k})`} className="pointer-events-none">
+            <circle r={7} fill="#ffffff" stroke={INK} strokeWidth={3} />
+          </g>
+        )}
 
-                {isEditorMode && node.label && !isStart && !isTarget && (
-                  <text y={-10} textAnchor="middle" fill={INK} fontSize="9.5" fontWeight="600" stroke="#ffffff" strokeWidth="3" paintOrder="stroke" className="pointer-events-none">
-                    {node.label}
-                  </text>
-                )}
+        {/* Destino: pino + etiqueta com o nome, sempre legível */}
+        {isNav && targetNode && (
+          <g transform={`translate(${targetNode.x}, ${targetNode.y}) scale(${k})`} className="pointer-events-none">
+            <circle r={13} fill={INK} stroke="#ffffff" strokeWidth={3} />
+            <circle r={5} fill={FAIXA} />
+            {targetLabel && (
+              <g transform="translate(0, -24)">
+                <rect x={-labelW / 2} y={-22} width={labelW} height={22} rx={6} fill={INK} />
+                <text x={0} y={-6.5} textAnchor="middle" fill="#ffffff" fontSize={12.5} fontWeight={600}>
+                  {targetLabel.length > 28 ? `${targetLabel.slice(0, 27)}…` : targetLabel}
+                </text>
+                <path d="M -5 -1 L 0 5 L 5 -1 Z" fill={INK} />
               </g>
-            );
-          })}
-        </g>
+            )}
+          </g>
+        )}
 
         {/* Você está aqui */}
         {userPosition && (
-          <g transform={`translate(${userPosition.x}, ${userPosition.y})`} className="pointer-events-none">
-            <circle r="16" fill={FAIXA} opacity="0.5" className="pulso" />
-            <circle r="15" fill={FAIXA} stroke={INK} strokeWidth="3" />
+          <g transform={`translate(${userPosition.x}, ${userPosition.y}) scale(${k})`} className="pointer-events-none">
+            <circle r={17} fill={FAIXA} opacity={0.45} className="pulso" />
+            <circle r={15} fill={FAIXA} stroke={INK} strokeWidth={3} />
             <g transform={`rotate(${userHeading || 0})`}>
               <polygon points="0,-9 6.5,6 0,2.5 -6.5,6" fill={INK} />
             </g>

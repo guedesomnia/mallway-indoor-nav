@@ -301,10 +301,10 @@
 .tela-entra { animation: tela-entra 180ms cubic-bezier(0.23, 1, 0.32, 1); }
 
 /* Tracejado da faixa correndo sobre a rota */
-@keyframes faixa-corre {
-  to { stroke-dashoffset: -28; }
+/* O passo do tracejado acompanha o zoom do mapa (--dash vem do componente) */
+@keyframes faixa-corre-k {
+  to { stroke-dashoffset: var(--dash, -22px); }
 }
-.rota-faixa { animation: faixa-corre 1.2s linear infinite; }
 
 @keyframes pulso {
   0% { transform: scale(0.7); opacity: 0.7; }
@@ -316,7 +316,8 @@
 .gira { animation: gira 0.8s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .tela-entra, .rota-faixa, .pulso { animation: none; }
+  .tela-entra, .pulso { animation: none; }
+  #map-canvas-svg polyline { animation: none !important; }
   .btn, .btn-icone { transition: none; }
 }
 

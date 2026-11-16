@@ -164,3 +164,41 @@ test('lista de distâncias concorda com a rota e omite destinos inalcançáveis'
   assert.equal(d.has('main'), false); // 'main' não tem arestas
   assert.equal(routeDistancesFrom(m, 'nao-existe').size, 0);
 });
+
+// ---------------------------------------------------------------- curvas pela geometria
+const { nextManeuver, pathLength, roundMeters } = load('src/utils/maneuvers.ts');
+
+test('curva: no mapa (Y para baixo) leste→sul é direita e leste→norte é esquerda', () => {
+  const right = nextManeuver([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }]);
+  assert.equal(right.turn, 'right');
+  assert.equal(right.distancePx, 100);
+  assert.deepEqual(right.vertex, { x: 100, y: 0 });
+  assert.equal(nextManeuver([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: -80 }]).turn, 'left');
+});
+
+test('curva: ignora desvios pequenos e soma a distância até a primeira curva de verdade', () => {
+  const m = nextManeuver([{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 100, y: 5 }, { x: 150, y: 5 }, { x: 150, y: 100 }]);
+  assert.equal(m.turn, 'right');
+  assert.ok(Math.abs(m.distancePx - (50 + Math.hypot(50, 5) + 50)) < 1e-9);
+});
+
+test('curva: caminho reto ou curto demais não tem manobra; meia-volta é retorno', () => {
+  assert.equal(nextManeuver([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 0 }]), null);
+  assert.equal(nextManeuver([{ x: 0, y: 0 }, { x: 100, y: 0 }]), null);
+  assert.equal(nextManeuver([]), null);
+  assert.equal(nextManeuver([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 0, y: 1 }]).turn, 'back');
+});
+
+test('curva: posição em cima do vértice não inventa direção', () => {
+  // a pessoa está exatamente no vértice (trecho de entrada nulo): passa para a próxima curva
+  const m = nextManeuver([{ x: 100, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 80 }, { x: 20, y: 80 }]);
+  assert.equal(m.turn, 'right');
+  assert.deepEqual(m.vertex, { x: 100, y: 80 });
+});
+
+test('distâncias: comprimento do caminho e arredondamento para falar', () => {
+  assert.equal(pathLength([{ x: 0, y: 0 }, { x: 3, y: 4 }, { x: 3, y: 14 }]), 15);
+  assert.equal(roundMeters(43), 45);
+  assert.equal(roundMeters(18.4), 18);
+  assert.equal(roundMeters(0.2), 1);
+});

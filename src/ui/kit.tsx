@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowLeft, ArrowUp, ArrowUpRight, ChevronsUpDown, Flag, Loader2, MapPin, TrendingUp } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ArrowUpRight, ChevronsUpDown, CornerUpLeft, CornerUpRight, Flag, Loader2, MapPin, TrendingUp, Undo2 } from 'lucide-react';
 import type { CategoryType, RouteInstruction } from '../types/map';
 
 /** Velocidade de caminhada usada em todo o app (a mesma do motor de rotas). */
@@ -73,7 +73,13 @@ export function Monograma({ nome, cor, tamanho = 44 }: { nome: string; cor?: str
   );
 }
 
-const ICON_BY_STEP: Record<RouteInstruction['iconType'], typeof ArrowUp> = {
+export type PictogramaTipo = RouteInstruction['iconType'] | 'left' | 'right' | 'back' | 'straight';
+
+const ICON_BY_STEP: Record<PictogramaTipo, typeof ArrowUp> = {
+  left: CornerUpLeft,
+  right: CornerUpRight,
+  back: Undo2,
+  straight: ArrowUp,
   start: ArrowUp,
   walk: ArrowUp,
   qr: ArrowUp,
@@ -85,7 +91,7 @@ const ICON_BY_STEP: Record<RouteInstruction['iconType'], typeof ArrowUp> = {
 };
 
 /** A caixa amarela com o pictograma da manobra, como em placa de corredor. */
-export function Pictograma({ tipo, tamanho = 52 }: { tipo: RouteInstruction['iconType']; tamanho?: number }) {
+export function Pictograma({ tipo, tamanho = 52 }: { tipo: PictogramaTipo; tamanho?: number }) {
   const Icon = ICON_BY_STEP[tipo] ?? ArrowUp;
   return (
     <span

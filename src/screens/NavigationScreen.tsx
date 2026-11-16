@@ -6,7 +6,8 @@ import { InteractiveMapCanvas } from '../components/InteractiveMapCanvas';
 import { useIndoorNavigation } from '../utils/useIndoorNavigation';
 import { audioNav } from '../utils/audioNavigation';
 import { haptics } from '../utils/haptics';
-import { BarraTopo, Pictograma, walkMinutes } from '../ui/kit';
+import { BarraTopo, Pictograma, walkMinutes, type PictogramaTipo } from '../ui/kit';
+import { nextManeuver, pathLength, roundMeters } from '../utils/maneuvers';
 
 interface NavigationScreenProps {
   buildingMap: BuildingMap;
@@ -22,7 +23,6 @@ interface NavigationScreenProps {
   onArrived: () => void;
 }
 
-const WALKING: ReadonlyArray<RouteInstruction['iconType']> = ['start', 'walk', 'dock', 'qr'];
 const VERTICAL: ReadonlyArray<RouteInstruction['iconType']> = ['elevator', 'escalator', 'stairs'];
 
 export const NavigationScreen: React.FC<NavigationScreenProps> = ({
@@ -42,6 +42,9 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  // Câmera do mapa: começa mostrando a rota inteira; passa a seguir a pessoa quando ela começa a andar.
+  const [overview, setOverview] = useState(true);
+  const [cameraTick, setCameraTick] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   // Memorizada: um objeto novo a cada renderização faria o hook de navegação reiniciar em loop.
@@ -58,26 +61,73 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
   const onSegmentEnd = useCallback(() => haptics.success(), []);
   const nav = useIndoorNavigation(route, activeFloorId, onSegmentEnd);
 
+  const moving = nav.sensorActive || nav.isSimulating;
+  useEffect(() => {
+    if (moving) {
+      setOverview(false);
+      nav.recenter();
+    }
+    // só reage ao início do movimento
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moving]);
+
+  // Depois de trocar de piso o mapa mostra o trecho novo inteiro; volta a seguir assim que a pessoa avança.
+  const resumeFollowRef = useRef(false);
+  useEffect(() => {
+    if (resumeFollowRef.current && moving && nav.progressPercent >= 4) {
+      resumeFollowRef.current = false;
+      setOverview(false);
+      nav.recenter();
+      setCameraTick((t) => t + 1);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nav.progressPercent, moving]);
+
+  const followMe = () => {
+    setOverview(false);
+    nav.recenter();
+    setCameraTick((t) => t + 1);
+  };
+
   const floorOf = (id: string) => buildingMap.floors.find((f) => f.id === id);
   const nextFloor = !isLastSegment ? floorOf(segments[segIdx + 1].floorId) : undefined;
 
-  // Instrução corrente: caminhada conforme o progresso; ao fim do trecho, a troca de piso ou a chegada.
+  // Placa de manobra. Curvas vêm da geometria da rota (posição atual → vértices que faltam);
+  // troca de piso e chegada vêm das instruções do trajeto.
   const floorInstructions = (route?.instructions ?? []).filter((i) => i.floorId === activeFloorId);
-  const walking = floorInstructions.filter((i) => WALKING.includes(i.iconType));
   const vertical = floorInstructions.find((i) => VERTICAL.includes(i.iconType));
   const segmentDone = nav.hasArrived;
   const arrived = segmentDone && isLastSegment;
 
-  let sign: { tipo: RouteInstruction['iconType']; titulo: string; detalhe: string };
+  const segPoints = segment?.points ?? [];
+  const segPx = pathLength(segPoints);
+  const metersPerPx = segPx > 0 && segment ? segment.distanceMeters / segPx : 0;
+  const ahead = nav.remainingPath.length > 1 ? nav.remainingPath : segPoints;
+  const maneuver = nextManeuver(ahead);
+  const segRemaining = Math.max(0, Math.round((segment?.distanceMeters ?? 0) * (1 - nav.progressPercent / 100)));
+
+  let sign: { tipo: PictogramaTipo; titulo: string; detalhe: string };
+  let spoken: { key: string; text: string };
   if (arrived) {
     sign = { tipo: 'destination', titulo: 'Você chegou', detalhe: destName };
+    spoken = { key: 'arrived', text: `Você chegou. ${destName}.` };
   } else if (segmentDone && vertical) {
     sign = { tipo: vertical.iconType, titulo: vertical.title, detalhe: vertical.description };
-  } else if (walking.length) {
-    const i = walking[Math.min(walking.length - 1, Math.floor((nav.progressPercent / 100) * walking.length))];
-    sign = { tipo: i.iconType, titulo: i.title, detalhe: i.description };
+    spoken = { key: `vertical:${segIdx}`, text: `${vertical.title}. ${vertical.description}` };
+  } else if (maneuver) {
+    const meters = roundMeters(maneuver.distancePx * metersPerPx);
+    const at = buildingMap.nodes.find((n) => n.floorId === activeFloorId && n.x === maneuver.vertex.x && n.y === maneuver.vertex.y)?.label;
+    const verb = maneuver.turn === 'right' ? 'Vire à direita' : maneuver.turn === 'left' ? 'Vire à esquerda' : 'Faça o retorno';
+    const near = meters <= 8;
+    sign = { tipo: maneuver.turn, titulo: verb, detalhe: near ? (at ? `agora · ${at}` : 'agora') : `em ${meters} m${at ? ` · ${at}` : ''}` };
+    spoken = {
+      key: `${segIdx}:${maneuver.vertex.x},${maneuver.vertex.y}:${near ? 'perto' : 'longe'}`,
+      text: near ? `${verb}.` : `Em ${meters} metros, ${verb.toLowerCase()}.`,
+    };
   } else {
-    sign = { tipo: 'walk', titulo: 'Siga pela faixa', detalhe: `até ${destName}` };
+    const goal = isLastSegment ? destName : nextFloor ? `o acesso a ${nextFloor.name}` : destName;
+    sign = { tipo: 'straight', titulo: 'Siga em frente', detalhe: `${segRemaining} m até ${goal}` };
+    spoken = { key: `${segIdx}:reto`, text: `Siga em frente até ${goal}.` };
   }
 
   const laterMeters = segments.slice(segIdx + 1).reduce((acc, s) => acc + s.distanceMeters, 0);
@@ -92,15 +142,15 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
     if (!route) return; // sem rota não há o que falar: nunca narrar uma instrução inventada
     if (arrived) {
       audioNav.playChime('arrival');
-      audioNav.speak(`Você chegou. ${destName}.`, true);
+      audioNav.speak(spoken.text, true);
     } else {
       haptics.turn();
       audioNav.playChime('turn');
-      audioNav.speak(`${sign.titulo}. ${sign.detalhe}`);
+      audioNav.speak(spoken.text);
     }
-    // a fala depende só do texto da placa
+    // fala só quando a manobra muda (a distância na placa muda a cada passo e não deve ser relida)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route, arrived, sign.titulo, sign.detalhe]);
+  }, [route, spoken.key]);
 
   const toggleCamera = async () => {
     haptics.light();
@@ -156,7 +206,16 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
     );
   } else if (segmentDone && nextFloor) {
     primary = (
-      <button type="button" className="btn btn-sinal btn-lg flex-1" onClick={() => setSegIdx((i) => i + 1)}>
+      <button
+        type="button"
+        className="btn btn-sinal btn-lg flex-1"
+        onClick={() => {
+          setSegIdx((i) => i + 1);
+          setOverview(true);
+          setCameraTick((t) => t + 1);
+          resumeFollowRef.current = true;
+        }}
+      >
         Estou em {nextFloor.shortName || nextFloor.name}
       </button>
     );
@@ -220,6 +279,14 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
               selectedUnitId={selectedUnitId}
               startNodeId={originId}
               targetNodeId={targetNodeId}
+              targetLabel={destName}
+              overview={overview}
+              cameraTick={cameraTick}
+              insetTop={100}
+              onRequestOverview={() => {
+                setOverview(true);
+                setCameraTick((t) => t + 1);
+              }}
               userPosition={nav.currentPosition}
               userHeading={nav.heading}
               autoFollow={nav.autoFollow}
@@ -227,9 +294,9 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
               traversedPath={nav.traversedPath}
               remainingPath={nav.remainingPath}
             />
-            {!nav.autoFollow && (
-              <button type="button" onClick={nav.recenter} className="btn btn-sm btn-asfalto absolute bottom-4 left-1/2 z-20 -translate-x-1/2 shadow-lg">
-                <Crosshair size={16} /> Centralizar
+            {(overview ? nav.progressPercent > 0 || moving : !nav.autoFollow) && (
+              <button type="button" onClick={followMe} className="btn btn-sm btn-asfalto absolute bottom-4 left-1/2 z-20 -translate-x-1/2 shadow-lg">
+                <Crosshair size={16} /> Centralizar em mim
               </button>
             )}
           </>

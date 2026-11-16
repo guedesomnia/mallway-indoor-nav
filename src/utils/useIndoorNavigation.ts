@@ -121,7 +121,9 @@ export function useIndoorNavigation(
       segIdx++;
     }
 
-    if (segIdx >= rawPoints.length - 1) {
+    // Chegar exatamente ao fim do trecho também conta como chegada (antes, a distância era limitada ao total e
+    // o índice nunca passava do último segmento: o app jamais reconhecia que a pessoa tinha chegado).
+    if (segIdx >= rawPoints.length - 1 || clampedDist >= totalLengthPxRef.current - 0.01) {
       // Chegou ao fim da rota
       const lastPoint = rawPoints[rawPoints.length - 1];
       setCurrentPosition(lastPoint);

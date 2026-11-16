@@ -12,7 +12,7 @@ class FakeStorage {
   get length() { return this.m.size; }
 }
 
-const load = createLoader({ './http': { API_BASE: '' } });
+const load = createLoader({ './http': { API_BASE: '' }, './planCache': { cachePlans: async () => {} } });
 const { loadPublishedMap, purgeLegacyStorage, isValidMallId, getLastMallId, MapUnavailableError } = load('src/api/mapPackage.ts');
 
 const pkg = (mallId, extra = {}) => ({
