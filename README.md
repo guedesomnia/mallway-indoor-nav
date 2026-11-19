@@ -40,6 +40,13 @@ compartilhada, por economia.
 - **Offline.** O mapa baixado fica no aparelho (por shopping). Sem sinal no corredor, o app usa a última cópia e avisa.
 - **Placas.** Cada entrada tem um QR com `https://<site>/?mall=<shopping>&entrance=<entrada>`. O app só aceita QR do
   próprio site e nunca "adivinha" a entrada: código desconhecido é recusado.
+- **Posição sem hardware no shopping.** Ao tocar em "Iniciar rota", o app liga o contador de passos (acelerômetro) e a
+  bússola do celular. Cada passo detectado avança a pessoa na rota (tamanho do passo pela cadência); andando de costas
+  para a rota, não avança e avisa "sentido contrário". A tela mostra a margem de erro (± 3 m + 8% do que foi andado desde
+  a última confirmação) e diz "Você está chegando" quando o que falta cabe nessa margem. Ler uma placa no caminho zera a
+  margem. Celular sem sensor (ou permissão negada): a posição só anda lendo placas.
+- **Demonstração.** No console, o botão ▶ de um shopping publica uma cópia `<shopping>-demo` sem a trava de localização
+  e mostra o link/QR `/?mall=<shopping>-demo&demo=1`, que abre com "Simular caminhada". O original continua travado.
 
 ## Estrutura
 

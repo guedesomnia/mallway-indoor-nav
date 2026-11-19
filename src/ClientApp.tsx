@@ -53,6 +53,8 @@ function readDeepLink(map: BuildingMap): { origem: string; tela: Tela; destino: 
 
 export function ClientApp({ shoppings, activeShopping, mapInfo, isStaff, onSwitchShopping, onOpenAdmin, onOtherMall }: ClientAppProps) {
   const inicial = useMemo(() => readDeepLink(activeShopping), [activeShopping]);
+  // Link de demonstração (?demo=1): mostra "Simular caminhada" para apresentar fora do shopping.
+  const demo = useMemo(() => new URLSearchParams(window.location.search).get('demo') === '1', []);
   const [tela, setTela] = useState<Tela>(inicial.tela);
   const [perfil, setPerfil] = useState<UserProfile>('courier');
   const [origem, setOrigem] = useState<string>(inicial.origem);
@@ -143,7 +145,7 @@ export function ClientApp({ shoppings, activeShopping, mapInfo, isStaff, onSwitc
         destName={destino.nome}
         selectedUnitId={destino.tipo === 'loja' ? destino.unit.id : null}
         userProfile={perfil}
-        devTools={isStaff}
+        devTools={isStaff || demo}
         onBack={() => ir(destino.tipo === 'loja' ? 'destino' : 'chegada')}
         onSteps={() => ir('passos')}
         onArrived={() => ir('chegada')}
@@ -195,6 +197,12 @@ export function ClientApp({ shoppings, activeShopping, mapInfo, isStaff, onSwitc
               ))}
             </select>
           )}
+        </div>
+      )}
+
+      {demo && !isStaff && (
+        <div role="status" className="flex shrink-0 items-center justify-center gap-2 bg-asfalto px-3 py-1.5 text-[13px] font-semibold text-faixa">
+          Demonstração · a posição pode ser simulada
         </div>
       )}
 

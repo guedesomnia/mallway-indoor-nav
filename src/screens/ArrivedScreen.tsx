@@ -4,6 +4,7 @@ import type { BuildingMap, StoreUnit, UserProfile, WayNode } from '../types/map'
 import { listEntrances } from '../utils/mapRules';
 import { routeDistancesFrom } from '../utils/pathfinding';
 import { haptics } from '../utils/haptics';
+import { primeSensors } from '../utils/sensorPermissions';
 import { walkMinutes } from '../ui/kit';
 
 interface ArrivedScreenProps {
@@ -77,6 +78,7 @@ export const ArrivedScreen: React.FC<ArrivedScreenProps> = ({ buildingMap, hereN
                 type="button"
                 onClick={() => {
                   haptics.light();
+                  void primeSensors();
                   onGoToExit(node);
                 }}
                 className="flex min-h-[60px] w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-piso active:bg-trilho"

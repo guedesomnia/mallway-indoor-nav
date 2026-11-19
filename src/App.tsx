@@ -274,6 +274,7 @@ export function App() {
               }}
               onSelectShoppingForApp={openClient}
               onCreateShopping={handleCreate}
+              onDemoPublished={() => void catalog.load()}
             />
           </Suspense>
         </main>

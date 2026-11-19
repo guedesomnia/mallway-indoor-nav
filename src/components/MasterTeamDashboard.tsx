@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { ImagePlus, Plus, Printer, QrCode, Smartphone, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Copy, ImagePlus, Play, Plus, Printer, QrCode, Smartphone, X } from 'lucide-react';
+import { publishDemoCopy } from '../api/demo';
 import type { BuildingMap, FloorLevel } from '../types/map';
 import { QrImage } from './QrImage';
 import { buildPlateUrl } from '../utils/qr';
@@ -11,6 +12,8 @@ interface MasterTeamDashboardProps {
   onSelectShoppingForAdmin: (shoppingId: string) => void;
   onSelectShoppingForApp: (shoppingId: string) => void;
   onCreateShopping: (newShopping: BuildingMap, floorImage: File | null) => Promise<string | null>;
+  /** Uma cópia de demonstração foi publicada: recarregar a lista. */
+  onDemoPublished?: () => void;
 }
 
 /** Folha de placas: QR real de cada entrada, pronta para imprimir. */
@@ -65,14 +68,81 @@ function PlatesDialog({ mall, onClose }: { mall: BuildingMap; onClose: () => voi
   );
 }
 
+/** Publica a cópia de demonstração e mostra o link/QR para apresentar fora do shopping. */
+function DemoDialog({ mall, onClose, onPublished }: { mall: BuildingMap; onClose: () => void; onPublished?: () => void }) {
+  const [state, setState] = useState<{ status: 'working' } | { status: 'ok'; url: string } | { status: 'error'; message: string }>({ status: 'working' });
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    publishDemoCopy(mall)
+      .then((r) => {
+        if (!alive) return;
+        setState({ status: 'ok', url: r.url });
+        onPublished?.();
+      })
+      .catch((e: unknown) => alive && setState({ status: 'error', message: e instanceof Error ? e.message : 'Falha ao publicar a demonstração.' }));
+    return () => {
+      alive = false;
+    };
+    // publica uma vez por abertura
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div className="modal-fundo">
+      <div role="dialog" aria-label="Demonstração" className="modal max-w-[480px]">
+        <header className="flex items-start justify-between gap-4 px-6 pt-6">
+          <div>
+            <p className="rotulo">Demonstração</p>
+            <h2 className="titulo mt-1 text-[28px]">{mall.name}</h2>
+            <p className="mt-1 text-[14px] text-grafite">
+              Uma cópia sem a trava de localização, para abrir em qualquer lugar. No app aparece “Simular caminhada”. O shopping original continua travado.
+            </p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Fechar" className="btn-icone -mr-2 -mt-2">
+            <X size={20} />
+          </button>
+        </header>
+        <div className="px-6 py-5">
+          {state.status === 'working' && <p className="text-[15px] text-grafite">Publicando a cópia…</p>}
+          {state.status === 'error' && <p className="aviso">{state.message}</p>}
+          {state.status === 'ok' && (
+            <div className="flex items-center gap-4">
+              <QrImage text={state.url} size={240} className="h-32 w-32 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="num break-all text-[13px] text-grafite">{state.url}</p>
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-contorno"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(state.url).then(() => setCopied(true));
+                    }}
+                  >
+                    <Copy size={14} /> {copied ? 'Copiado' : 'Copiar link'}
+                  </button>
+                  <a href={state.url} target="_blank" rel="noreferrer" className="btn btn-sm btn-asfalto">
+                    Abrir
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export const MasterTeamDashboard: React.FC<MasterTeamDashboardProps> = ({
   shoppings,
   liveVersions,
   onSelectShoppingForAdmin,
   onSelectShoppingForApp,
   onCreateShopping,
+  onDemoPublished,
 }) => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [demoFor, setDemoFor] = useState<BuildingMap | null>(null);
   const [platesFor, setPlatesFor] = useState<BuildingMap | null>(null);
 
   const [newName, setNewName] = useState('');
@@ -221,6 +291,11 @@ export const MasterTeamDashboard: React.FC<MasterTeamDashboardProps> = ({
                     <button type="button" onClick={() => setPlatesFor(s)} className="btn-icone bg-trilho" aria-label="Placas de QR Code" title="Placas de QR Code">
                       <QrCode size={20} />
                     </button>
+                    {!s.id.endsWith('-demo') && (
+                      <button type="button" onClick={() => setDemoFor(s)} className="btn-icone bg-trilho" aria-label="Criar demonstração" title="Criar demonstração (sem trava de localização)">
+                        <Play size={20} />
+                      </button>
+                    )}
                   </div>
                 </div>
               </li>
@@ -293,6 +368,7 @@ export const MasterTeamDashboard: React.FC<MasterTeamDashboardProps> = ({
       )}
 
       {platesFor && <PlatesDialog mall={platesFor} onClose={() => setPlatesFor(null)} />}
+      {demoFor && <DemoDialog mall={demoFor} onClose={() => setDemoFor(null)} onPublished={onDemoPublished} />}
     </div>
   );
 };

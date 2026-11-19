@@ -4,6 +4,8 @@ import hashlib
 import json
 import logging
 import os
+import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -34,12 +36,24 @@ def build_package(mall_id: str, version: int, map_data: dict) -> dict:
 def atomic_write(path: Path, data: bytes) -> None:
     """Escreve em arquivo temporário e troca por rename: o PWA nunca baixa um JSON pela metade."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-    with open(tmp, "wb") as f:
-        f.write(data)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
+    # temporário único por chamada: duas requisições na mesma hora (mesmo processo) não se atropelam
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+    try:
+        with open(tmp, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        for attempt in range(20):
+            try:
+                os.replace(tmp, path)
+                break
+            except PermissionError:
+                # Windows recusa dois renames simultâneos para o mesmo destino; no Linux isso não acontece
+                if attempt == 19:
+                    raise
+                time.sleep(0.005 * (attempt + 1))
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def mall_dir(public_dir: Path, mall_id: str) -> Path:

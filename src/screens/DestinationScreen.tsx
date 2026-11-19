@@ -4,6 +4,7 @@ import type { BuildingMap, StoreUnit, UserProfile } from '../types/map';
 import { haptics } from '../utils/haptics';
 import { BarraTopo, CATEGORY_LABEL, Monograma, walkMinutes } from '../ui/kit';
 import { calculateIndoorRoute } from '../utils/pathfinding';
+import { primeSensors } from '../utils/sensorPermissions';
 import { CONNECTOR_LABEL, routeLegs } from '../utils/maneuvers';
 
 interface DestinationScreenProps {
@@ -128,6 +129,8 @@ export const DestinationScreen: React.FC<DestinationScreenProps> = ({ buildingMa
           type="button"
           onClick={() => {
             haptics.medium();
+            // no mesmo toque: permissões de movimento e bússola (o iPhone exige um toque); a rota já abre contando passos
+            void primeSensors();
             onStartRoute();
           }}
           className="btn btn-sinal btn-lg w-full"

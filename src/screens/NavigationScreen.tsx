@@ -8,7 +8,9 @@ import { useIndoorNavigation } from '../utils/useIndoorNavigation';
 import { audioNav } from '../utils/audioNavigation';
 import { haptics } from '../utils/haptics';
 import { BarraTopo, Pictograma, walkMinutes, type PictogramaTipo } from '../ui/kit';
-import { compassBearing, nextManeuver, pathLength, roundMeters } from '../utils/maneuvers';
+import { compassBearing, nextManeuver, pathLength, relativeTurn, roundMeters } from '../utils/maneuvers';
+import { advanceAlongRoute, positionUncertaintyM } from '../utils/pdr';
+import { motionPermission } from '../utils/sensorPermissions';
 import { useCompass } from '../utils/useCompass';
 import { ImmersiveView } from '../components/ImmersiveView';
 import { QrScanner } from '../components/QrScanner';
@@ -71,7 +73,31 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
   const isLastSegment = segIdx >= segments.length - 1;
 
   const onSegmentEnd = useCallback(() => haptics.success(), []);
-  const nav = useIndoorNavigation(route, activeFloorId, onSegmentEnd);
+  // Diferença entre para onde a pessoa anda (bússola) e o corredor da rota; atualizada a cada renderização.
+  const headingDiffRef = useRef<number | null>(null);
+  const reverseStepsRef = useRef(0);
+  const [wrongWay, setWrongWay] = useState(false);
+  const stepFilter = useCallback((stepM: number) => {
+    const advance = advanceAlongRoute(stepM, headingDiffRef.current);
+    if (advance === 0 && headingDiffRef.current !== null) {
+      reverseStepsRef.current += 1;
+      if (reverseStepsRef.current >= 4) setWrongWay(true);
+    } else {
+      reverseStepsRef.current = 0;
+      setWrongWay(false);
+    }
+    return advance;
+  }, []);
+  const navOptions = useMemo(() => ({ stepFilter }), [stepFilter]);
+  const nav = useIndoorNavigation(route, activeFloorId, onSegmentEnd, navOptions);
+
+  // "Play": ao abrir a rota já começa a contar passos e a ler a bússola (permissões pedidas no toque anterior).
+  useEffect(() => {
+    if (motionPermission() !== 'denied') void nav.requestSensorPermission();
+    void compass.start();
+    // só ao abrir
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const moving = nav.sensorActive || nav.isSimulating;
   useEffect(() => {
@@ -118,11 +144,18 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
   const maneuver = nextManeuver(ahead);
   const segRemaining = Math.max(0, Math.round((segment?.distanceMeters ?? 0) * (1 - nav.progressPercent / 100)));
 
+  const tracking = nav.sensorActive && nav.motionAlive;
+  const segRemainingRaw = () => segRemaining;
+  const uncertaintyFor = () => positionUncertaintyM(nav.metersSinceAnchor);
   let sign: { tipo: PictogramaTipo; titulo: string; detalhe: string };
   let spoken: { key: string; text: string };
+  const nearEnd = isLastSegment && !arrived && (tracking || nav.isSimulating) && segRemainingRaw() <= uncertaintyFor();
   if (arrived) {
     sign = { tipo: 'destination', titulo: 'Você chegou', detalhe: destName };
     spoken = { key: 'arrived', text: `Você chegou. ${destName}.` };
+  } else if (nearEnd) {
+    sign = { tipo: 'destination', titulo: 'Você está chegando', detalhe: `${destName} deve estar a menos de ${uncertaintyFor()} m` };
+    spoken = { key: 'chegando', text: `Você está chegando. Procure ${destName}.` };
   } else if (segmentDone && vertical) {
     sign = { tipo: vertical.iconType, titulo: vertical.title, detalhe: vertical.description };
     spoken = { key: `vertical:${segIdx}`, text: `${vertical.title}. ${vertical.description}` };
@@ -180,6 +213,19 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
   const here = nav.remainingPath[0];
   const nextVertex = nav.remainingPath[1];
   const walkBearing = !segmentDone && floorNorth !== undefined && here && nextVertex ? compassBearing(floorNorth, here, nextVertex) : null;
+  useEffect(() => {
+    headingDiffRef.current = walkBearing !== null && compassLive ? relativeTurn(walkBearing, compass.heading as number) : null;
+  });
+
+  // Margem de erro e "chegando": sem hardware no shopping, a posição é estimada e o app diz isso.
+  const uncertainty = positionUncertaintyM(nav.metersSinceAnchor);
+  const [now, setNow] = useState(() => Date.now());
+  const [openedAt] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 2000);
+    return () => window.clearInterval(t);
+  }, []);
+  const idle = nav.lastStepAt !== null && now - nav.lastStepAt > 6000;
 
   // Placa lida no caminho: corrige a posição na rota, troca de piso se for o caso, ou recalcula a rota.
   const onPlate = (nodeId: string, name: string) => {
@@ -247,7 +293,7 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
   }
 
   let primary: React.ReactNode;
-  if (arrived) {
+  if (arrived || nearEnd) {
     primary = (
       <button type="button" className="btn btn-sinal btn-lg flex-1" onClick={onArrived}>
         <Check size={20} strokeWidth={2.5} /> Cheguei
@@ -269,7 +315,7 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
         Estou em {nextFloor.shortName || nextFloor.name}
       </button>
     );
-  } else if (!nav.sensorActive) {
+  } else if (!nav.sensorActive && motionPermission() !== 'denied') {
     primary = (
       <button
         type="button"
@@ -283,10 +329,17 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
         <Footprints size={20} /> Acompanhar meus passos
       </button>
     );
-  } else {
+  } else if (tracking || nav.isSimulating) {
     primary = (
       <button type="button" className="btn btn-contorno btn-lg flex-1" onClick={onArrived}>
         <Check size={20} /> Cheguei
+      </button>
+    );
+  } else {
+    // Aparelho sem sensor de passos (ou negado): a posição só anda lendo as placas do caminho.
+    primary = (
+      <button type="button" className="btn btn-asfalto btn-lg flex-1" onClick={() => setScanning(true)}>
+        <ScanLine size={20} /> Ler placa para atualizar
       </button>
     );
   }
@@ -435,6 +488,14 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
                 {light ? <ImageIcon size={20} /> : <ImageOff size={20} />}
               </button>
             )}
+            {wrongWay && !segmentDone && (
+              <div role="alert" className="hud-control absolute inset-x-3 z-20 flex items-center gap-3 rounded-[12px] bg-alerta px-4 py-3 text-white shadow-lg" style={{ top: 112 }}>
+                <span className="flex-1 text-[14px] font-semibold leading-snug">Você parece estar indo no sentido contrário. Vire-se e siga a seta.</span>
+                <button type="button" onClick={() => setWrongWay(false)} className="btn btn-sm btn-escuro-contorno">
+                  Ok
+                </button>
+              </div>
+            )}
             {positionNote && (
               <p role="status" className="tela-entra absolute left-1/2 top-[112px] z-20 -translate-x-1/2 rounded-[10px] bg-saida px-3 py-2 text-[13px] font-semibold text-white shadow-lg">
                 {positionNote}
@@ -474,7 +535,16 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
               <span className="ml-1 text-[20px] font-semibold text-concreto">m</span>
             </p>
             <p className="mt-1.5 text-[13px] text-concreto">
-              {nav.sensorActive ? `Contando passos · ${nav.stepsDetectedCount}` : 'Posição estimada'}
+              {nav.isSimulating
+                ? `Simulando · ${nav.stepsDetectedCount} passos`
+                : tracking
+                  ? idle
+                    ? 'Parado · ande para continuar'
+                    : `${nav.stepsDetectedCount} passos`
+                  : nav.sensorActive && now - openedAt < 4000
+                    ? 'Ligando o contador de passos…'
+                    : 'Sem contador de passos'}
+              <span className="num"> · ± {uncertainty} m</span>
               {segments.length > 1 ? ` · ${floorOf(activeFloorId)?.shortName ?? ''}` : ''}
             </p>
           </div>
@@ -506,7 +576,7 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
 
         {devTools && (
           <div className="mt-3 flex items-center gap-2 border-t border-dashed border-linha-forte pt-3">
-            <span className="rotulo flex-1">Demonstração (equipe)</span>
+            <span className="rotulo flex-1">Demonstração</span>
             {[1, 1.5, 2.5].map((speed) => (
               <button
                 key={speed}

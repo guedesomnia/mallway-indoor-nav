@@ -49,5 +49,12 @@ def process_floor_image(raw: bytes) -> tuple[bytes, int, int]:
 def store_floor_image(public_dir: Path, mall_id: str, webp: bytes) -> str:
     """O nome do arquivo é o hash do conteúdo: nunca vem do usuário e permite cache imutável."""
     name = hashlib.sha256(webp).hexdigest()[:16] + ".webp"
-    atomic_write(mall_dir(public_dir, mall_id) / "floors" / name, webp)
+    path = mall_dir(public_dir, mall_id) / "floors" / name
+    if not path.exists():  # mesmo hash = mesmo conteúdo: reenviar a mesma planta não reescreve nada
+        try:
+            atomic_write(path, webp)
+        except PermissionError:
+            # Windows: outro envio idêntico acabou de gravar o mesmo arquivo
+            if not path.exists():
+                raise
     return f"/p/{mall_id}/floors/{name}"

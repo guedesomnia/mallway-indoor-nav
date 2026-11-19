@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { RouteResult, Point } from '../types/map';
+import { StepDetector } from './pdr';
+import { motionPermission } from './sensorPermissions';
 
 export interface IndoorNavState {
   currentPosition: Point | null;
@@ -20,11 +22,29 @@ export interface IndoorNavState {
   hasArrived: boolean;
 }
 
+export interface NavOptions {
+  /** Recebe o tamanho do passo detectado e devolve quanto avançar na rota (ex.: zero se a pessoa anda de costas). */
+  stepFilter?: (stepM: number) => number;
+}
+
+const SIM_CADENCE = 1.8; // passos por segundo de uma caminhada normal
+const SIM_STEP_M = 0.71;
+
 export function useIndoorNavigation(
   routeResult: RouteResult | null,
   activeFloorId: string,
-  onArrival?: () => void
+  onArrival?: () => void,
+  options: NavOptions = {}
 ) {
+  const stepFilterRef = useRef(options.stepFilter);
+  useEffect(() => {
+    stepFilterRef.current = options.stepFilter;
+  }, [options.stepFilter]);
+  // O aparelho está mandando dados de movimento? (computador e alguns navegadores não mandam nada)
+  const [motionAlive, setMotionAlive] = useState(false);
+  // Metros andados desde a última confirmação de posição (início, placa lida, troca de piso): base da margem de erro.
+  const [metersSinceAnchor, setMetersSinceAnchor] = useState(0);
+  const [lastStepAt, setLastStepAt] = useState<number | null>(null);
   // Coleta todos os pontos do piso ativo
   const floorSegment = routeResult?.floorSegments.find(s => s.floorId === activeFloorId);
   const rawPoints = floorSegment?.points || [];
@@ -49,9 +69,6 @@ export function useIndoorNavigation(
   // Distância acumulada percorrida em pixels no SVG
   const distanceTraveledPxRef = useRef<number>(0);
   const totalLengthPxRef = useRef<number>(0);
-  const lastStepTimeRef = useRef<number>(0);
-  const animFrameRef = useRef<number | null>(null);
-  const lastTimestampRef = useRef<number | null>(null);
 
   // Calcula comprimentos de segmentos
   const segmentLengthsRef = useRef<number[]>([]);
@@ -106,6 +123,7 @@ export function useIndoorNavigation(
     setCurrentStepIndex(0);
     setHasArrived(false);
     setIsMoving(false);
+    setMetersSinceAnchor(0);
   }, [routeResult, activeFloorId]);
 
   // Função para interpolar posição baseada na distância percorrida
@@ -191,6 +209,7 @@ export function useIndoorNavigation(
 
     distanceTraveledPxRef.current += deltaPx;
     updatePositionAtDistance(distanceTraveledPxRef.current);
+    setMetersSinceAnchor((m) => m + meters);
 
     setIsMoving(true);
     setSpeedKmh(4.5);
@@ -199,69 +218,44 @@ export function useIndoorNavigation(
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
       try { navigator.vibrate(35); } catch { /* ignore */ }
     }
-  }, [routeResult, updatePositionAtDistance]);
+  }, [routeResult, floorSegment?.distanceMeters, updatePositionAtDistance]);
 
-  // Loop de Simulação de Caminhada (Waze Auto-Walk)
+  const handleStep = useCallback((stepM: number, simulated: boolean) => {
+    setStepsDetectedCount((c) => c + 1);
+    setLastStepAt(Date.now());
+    const advance = simulated || !stepFilterRef.current ? stepM : stepFilterRef.current(stepM);
+    if (advance > 0) stepForward(advance);
+  }, [stepForward]);
+
+  // Simulação para demonstração: gera passos de caminhada normal e usa o mesmo caminho dos passos reais.
   useEffect(() => {
-    if (!isSimulating) {
-      lastTimestampRef.current = null;
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-      return;
-    }
-
-    const walkingSpeedMps = 1.35 * simulationSpeed; // metros por segundo
-    const totalMeters = floorSegment?.distanceMeters || routeResult?.totalDistanceMeters || 120;
-    const pxPerMeter = totalLengthPxRef.current > 0 && totalMeters > 0 
-      ? totalLengthPxRef.current / totalMeters 
-      : 1;
-
+    if (!isSimulating) return;
     setIsMoving(true);
-    setSpeedKmh(Math.round(walkingSpeedMps * 3.6));
-
-    const tick = (now: number) => {
-      if (lastTimestampRef.current !== null) {
-        const dtSeconds = (now - lastTimestampRef.current) / 1000;
-        const deltaMeters = walkingSpeedMps * dtSeconds;
-        distanceTraveledPxRef.current += deltaMeters * pxPerMeter;
-
-        updatePositionAtDistance(distanceTraveledPxRef.current);
-
-        if (distanceTraveledPxRef.current >= totalLengthPxRef.current) {
-          setIsSimulating(false);
-          setIsMoving(false);
-          setSpeedKmh(0);
-          return;
-        }
+    setSpeedKmh(Math.round(SIM_CADENCE * SIM_STEP_M * simulationSpeed * 3.6));
+    const id = window.setInterval(() => {
+      if (totalLengthPxRef.current > 0 && distanceTraveledPxRef.current >= totalLengthPxRef.current) {
+        setIsSimulating(false);
+        setIsMoving(false);
+        setSpeedKmh(0);
+        return;
       }
-      lastTimestampRef.current = now;
-      animFrameRef.current = requestAnimationFrame(tick);
-    };
+      handleStep(SIM_STEP_M, true);
+    }, 1000 / (SIM_CADENCE * simulationSpeed));
+    return () => window.clearInterval(id);
+  }, [isSimulating, simulationSpeed, handleStep]);
 
-    animFrameRef.current = requestAnimationFrame(tick);
-
-    return () => {
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-    };
-  }, [isSimulating, simulationSpeed, routeResult, updatePositionAtDistance]);
 
   // Sensores Reais do Celular (Acelerômetro e Bússola)
   useEffect(() => {
     if (!sensorActive || typeof window === 'undefined') return;
 
+    const detector = new StepDetector();
     const handleDeviceMotion = (e: DeviceMotionEvent) => {
-      const acc = e.accelerationIncludingGravity || e.acceleration;
+      const acc = e.accelerationIncludingGravity;
       if (!acc || acc.x === null || acc.y === null || acc.z === null) return;
-
-      const mag = Math.hypot(acc.x, acc.y, acc.z);
-      const delta = Math.abs(mag - 9.8); // Subtrai a gravidade terrestre
-
-      const now = Date.now();
-      // Limiar de pico de passo (passada humana) com debounce de 360ms
-      if (delta > 2.2 && now - lastStepTimeRef.current > 360) {
-        lastStepTimeRef.current = now;
-        setStepsDetectedCount(prev => prev + 1);
-        stepForward(0.85); // Avança ~0.85m por passo
-      }
+      setMotionAlive(true);
+      const step = detector.feed(Math.hypot(acc.x, acc.y, acc.z), e.timeStamp || performance.now());
+      if (step) handleStep(step.lengthM, false);
     };
 
     // A bússola fica em useCompass: aqui `heading` é sempre a direção da rota no referencial da planta.
@@ -269,10 +263,15 @@ export function useIndoorNavigation(
     return () => {
       window.removeEventListener('devicemotion', handleDeviceMotion);
     };
-  }, [sensorActive, stepForward]);
+  }, [sensorActive, handleStep]);
 
   // Solicitar permissão de sensores para iOS Safari
   const requestSensorPermission = async () => {
+    if (motionPermission() === 'granted') {
+      setSensorActive(true);
+      return;
+    }
+    if (motionPermission() === 'denied') return;
     if (
       typeof DeviceMotionEvent !== 'undefined' &&
       // @ts-expect-error requestPermission é da API do iOS 13+
@@ -281,11 +280,7 @@ export function useIndoorNavigation(
       try {
         // @ts-expect-error requestPermission
         const perm = await DeviceMotionEvent.requestPermission();
-        if (perm === 'granted') {
-          setSensorActive(true);
-        } else {
-          alert('Permissão de movimento necessária para navegação indoor.');
-        }
+        if (perm === 'granted') setSensorActive(true);
       } catch (err) {
         console.warn('Erro ao pedir permissão de sensor:', err);
       }
@@ -311,6 +306,7 @@ export function useIndoorNavigation(
     }
     distanceTraveledPxRef.current = best.along;
     updatePositionAtDistance(best.along);
+    setMetersSinceAnchor(0);
     setAutoFollow(true);
   }, [rawPoints, updatePositionAtDistance]);
 
@@ -354,6 +350,9 @@ export function useIndoorNavigation(
     hasArrived,
     stepForward,
     jumpToPoint,
+    metersSinceAnchor,
+    lastStepAt,
+    motionAlive,
     startSimulation,
     pauseSimulation,
     requestSensorPermission,

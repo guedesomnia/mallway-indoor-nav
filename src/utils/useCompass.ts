@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { orientationPermission } from './sensorPermissions';
 
 export type CompassStatus = 'idle' | 'ok' | 'denied' | 'unsupported';
 
@@ -56,7 +57,11 @@ export function useCompass() {
       return;
     }
     const Ctor = DeviceOrientationEvent as OrientationCtor;
-    if (typeof Ctor.requestPermission === 'function') {
+    if (orientationPermission() === 'denied') {
+      setStatus('denied');
+      return;
+    }
+    if (orientationPermission() !== 'granted' && typeof Ctor.requestPermission === 'function') {
       try {
         if ((await Ctor.requestPermission()) !== 'granted') {
           setStatus('denied');
