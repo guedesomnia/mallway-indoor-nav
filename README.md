@@ -8,6 +8,17 @@ QR Code da placa abre o app já posicionado, e a rota é calculada no próprio c
 > e não detecta desvio de rota. O modo câmera é um overlay simples sobre a imagem do celular, não realidade
 > aumentada com rastreamento. Rotas e tempos só são confiáveis depois que a **escala da planta foi calibrada**.
 
+**Como a pessoa se localiza:**
+- **Mapa 2D**: rota sobre a planta, com escadas, escadas rolantes e elevadores desenhados e o da rota em destaque; botões de
+  piso para ver o outro andar; placa com a próxima curva calculada pelo desenho da rota. O **modo leve** dispensa a
+  imagem da planta (o mapa vetorial do pacote tem poucos KB) e liga sozinho com economia de dados ou rede 2G.
+- **Modo imersivo**: câmera traseira com uma seta "no chão". Com a bússola do aparelho e o norte da planta medido no
+  console, a seta gira e aponta para o caminho real; sem eles, mostra só a próxima manobra.
+- **Confirmar posição**: ler a placa de QR mais próxima corrige a posição na rota (ou recalcula, se a pessoa saiu dela).
+- **Só no shopping**: com a localização do shopping cadastrada, o mapa não abre para quem está, com certeza, fora do raio.
+  GPS impreciso dentro do prédio não bloqueia ninguém.
+- **Offline**: depois da primeira visita, o app, o mapa e as plantas abrem sem internet (service worker + cache).
+
 Produto independente (co-irmão da Omnia): operação, venda e clientes próprios. Só a infraestrutura do servidor é
 compartilhada, por economia.
 

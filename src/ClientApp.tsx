@@ -147,6 +147,7 @@ export function ClientApp({ shoppings, activeShopping, mapInfo, isStaff, onSwitc
         onBack={() => ir(destino.tipo === 'loja' ? 'destino' : 'chegada')}
         onSteps={() => ir('passos')}
         onArrived={() => ir('chegada')}
+        onReroute={(from) => setOrigem(from)}
       />
     );
     // O passo a passo abre por cima da navegação, que continua montada (não perde o progresso).

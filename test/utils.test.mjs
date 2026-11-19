@@ -231,3 +231,32 @@ test('geo: distância legível', () => {
   assert.equal(formatDistance(2345), '2,3 km');
   assert.equal(formatDistance(33_400), '33 km');
 });
+
+// ---------------------------------------------------------------- direção real (bússola × planta)
+const { mapAngleDeg, compassBearing, relativeTurn, northFromMeasurement } = load('src/utils/maneuvers.ts');
+
+test('direção: ângulos na planta (Y para baixo, horário a partir de cima)', () => {
+  assert.equal(Math.round(mapAngleDeg({ x: 0, y: 0 }, { x: 0, y: -10 })), 0);
+  assert.equal(Math.round(mapAngleDeg({ x: 0, y: 0 }, { x: 10, y: 0 })), 90);
+  assert.equal(Math.round(mapAngleDeg({ x: 0, y: 0 }, { x: 0, y: 10 })), 180);
+  assert.equal(Math.round(mapAngleDeg({ x: 0, y: 0 }, { x: -10, y: 0 })), 270);
+});
+
+test('direção: planta girada — "para cima" apontando para o leste', () => {
+  // andar para a direita na planta = andar para o sul no mundo
+  assert.equal(Math.round(compassBearing(90, { x: 0, y: 0 }, { x: 10, y: 0 })), 180);
+});
+
+test('direção: quanto virar, sempre pelo lado mais curto', () => {
+  assert.equal(relativeTurn(10, 350), 20);
+  assert.equal(relativeTurn(350, 10), -20);
+  assert.equal(relativeTurn(90, 90), 0);
+  assert.equal(Math.abs(relativeTurn(180, 0)), 180);
+});
+
+test('direção: medir o norte olhando de A para B e reaplicar dá a mesma bússola', () => {
+  const a = { x: 100, y: 200 };
+  const b = { x: 300, y: 50 };
+  const north = northFromMeasurement(250, a, b);
+  assert.ok(Math.abs(relativeTurn(compassBearing(north, a, b), 250)) <= 1);
+});

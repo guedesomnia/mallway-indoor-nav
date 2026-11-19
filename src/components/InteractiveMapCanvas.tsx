@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2, Minus, Plus, Scan } from 'lucide-react';
 import type { BuildingMap, Point, RouteResult, StoreUnit, VerticalType } from '../types/map';
 import { useFloorImage } from '../api/planCache';
+import { useLightMode } from '../utils/lightMode';
 import { metersPerPixel } from '../utils/mapRules';
 
 interface InteractiveMapCanvasProps {
@@ -38,6 +39,8 @@ interface InteractiveMapCanvasProps {
   insetTop?: number;
   /** nav: chamado quando a pessoa pede para ver a rota inteira. */
   onRequestOverview?: () => void;
+  /** Minimapa: sem controles nem rótulos, só rota e posição. */
+  minimal?: boolean;
 }
 
 const INK = '#16181c';
@@ -96,6 +99,7 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
   cameraTick = 0,
   insetTop = 0,
   onRequestOverview,
+  minimal = false,
 }) => {
   const isNav = variant === 'nav';
   const currentFloor = buildingMap.floors.find((f) => f.id === activeFloorId) || buildingMap.floors[0];
@@ -121,7 +125,9 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
   const wasPannedByUserRef = useRef<boolean>(false);
   const followZoomSetRef = useRef<boolean>(false);
 
-  const planSrc = useFloorImage(currentFloor.backgroundImage);
+  // No modo leve a planta não é baixada: o mapa vetorial do próprio pacote basta para navegar (o editor sempre mostra).
+  const [light] = useLightMode();
+  const planSrc = useFloorImage(isNav && light ? undefined : currentFloor.backgroundImage);
   const hasPlan = !!planSrc;
 
   const routeSegment = routeResult?.floorSegments.find((seg) => seg.floorId === activeFloorId);
@@ -291,7 +297,7 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
   // k converte "px de tela" em unidades do mapa: traços, pinos e rótulos mantêm o tamanho em qualquer zoom.
   const k = 1 / scale;
   const routeToDraw = remainingPath && remainingPath.length > 1 ? remainingPath : routePoints;
-  const showStoreLabels = isEditorMode || !hasPlan || scale >= 0.9;
+  const showStoreLabels = !minimal && (isEditorMode || !hasPlan || scale >= 0.9);
   const targetNode = targetNodeId ? nodesOnFloor.find((n) => n.id === targetNodeId) : undefined;
   const startNode = startNodeId ? nodesOnFloor.find((n) => n.id === startNodeId) : undefined;
   const labelW = targetLabel ? Math.min(220, targetLabel.length * 7.2 + 22) : 0;
@@ -324,7 +330,7 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
       style={{ cursor: isDragging ? 'grabbing' : isEditorMode && editorTool !== 'select' ? 'crosshair' : 'grab', touchAction: 'none' }}
     >
       {/* Controles de zoom */}
-      <div
+      {!minimal && (<div
         className="hud-control absolute right-3 z-20 flex flex-col overflow-hidden rounded-[10px] bg-papel shadow-[0_0_0_1px_var(--color-linha-forte)]"
         style={{ top: isNav ? insetTop + 12 : 12 }}
       >
@@ -353,7 +359,7 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
             </button>
           </>
         )}
-      </div>
+      </div>)}
 
       {/* Piso atual (editor) */}
       {!isNav && (
@@ -364,7 +370,7 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
       )}
 
       {/* Barra de escala: só quando a escala do piso foi medida */}
-      {currentFloor.scaleCalibrated && (
+      {currentFloor.scaleCalibrated && !minimal && (
         <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col items-start gap-0.5">
           <span className="num rounded-[4px] bg-papel/85 px-1 text-[11px] font-semibold text-grafite">{scaleBarMeters} m</span>
           <span className="block h-1.5 border-x-2 border-b-2 border-asfalto" style={{ width: Math.round(scaleBarPx) }} />
@@ -565,7 +571,7 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
               <g key={`vc-${c.node.id}`} transform={`translate(${c.node.x}, ${c.node.y}) scale(${k})`} className="pointer-events-none">
                 <rect x={-14} y={-14} width={28} height={28} rx={7} fill={c.onRoute ? FAIXA : '#ffffff'} stroke={INK} strokeWidth={c.onRoute ? 2.5 : 1.75} />
                 <ConnectorGlyph type={c.type} />
-                {c.onRoute && c.name && (
+                {c.onRoute && c.name && !minimal && (
                   <g transform="translate(0, -20)">
                     <rect x={-w / 2} y={-22} width={w} height={22} rx={6} fill="#ffffff" stroke={INK} strokeWidth={1.5} />
                     <text x={0} y={-6.5} textAnchor="middle" fill={INK} fontSize={12} fontWeight={600}>
@@ -589,7 +595,7 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
           <g transform={`translate(${targetNode.x}, ${targetNode.y}) scale(${k})`} className="pointer-events-none">
             <circle r={13} fill={INK} stroke="#ffffff" strokeWidth={3} />
             <circle r={5} fill={FAIXA} />
-            {targetLabel && (
+            {targetLabel && !minimal && (
               <g transform="translate(0, -24)">
                 <rect x={-labelW / 2} y={-22} width={labelW} height={22} rx={6} fill={INK} />
                 <text x={0} y={-6.5} textAnchor="middle" fill="#ffffff" fontSize={12.5} fontWeight={600}>

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Check, Crosshair, Footprints, List, Map as MapIcon, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
+import { Camera, Check, Crosshair, Footprints, Image as ImageIcon, ImageOff, List, Pause, Play, ScanLine, Volume2, VolumeX, X } from 'lucide-react';
+import { useLightMode } from '../utils/lightMode';
 import type { BuildingMap, RouteInstruction, UserProfile } from '../types/map';
 import { calculateIndoorRoute } from '../utils/pathfinding';
 import { InteractiveMapCanvas } from '../components/InteractiveMapCanvas';
@@ -7,7 +8,11 @@ import { useIndoorNavigation } from '../utils/useIndoorNavigation';
 import { audioNav } from '../utils/audioNavigation';
 import { haptics } from '../utils/haptics';
 import { BarraTopo, Pictograma, walkMinutes, type PictogramaTipo } from '../ui/kit';
-import { nextManeuver, pathLength, roundMeters } from '../utils/maneuvers';
+import { compassBearing, nextManeuver, pathLength, roundMeters } from '../utils/maneuvers';
+import { useCompass } from '../utils/useCompass';
+import { ImmersiveView } from '../components/ImmersiveView';
+import { QrScanner } from '../components/QrScanner';
+import type { Point } from '../types/map';
 
 interface NavigationScreenProps {
   buildingMap: BuildingMap;
@@ -21,6 +26,8 @@ interface NavigationScreenProps {
   onBack: () => void;
   onSteps: () => void;
   onArrived: () => void;
+  /** A pessoa leu uma placa fora da rota: recalcular a partir dali. */
+  onReroute: (fromNodeId: string) => void;
 }
 
 const VERTICAL: ReadonlyArray<RouteInstruction['iconType']> = ['elevator', 'escalator', 'stairs'];
@@ -36,18 +43,21 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
   onBack,
   onSteps,
   onArrived,
+  onReroute,
 }) => {
   const [isMuted, setIsMuted] = useState<boolean>(audioNav.isMuted());
   const [segIdx, setSegIdx] = useState(0);
-  const [cameraOn, setCameraOn] = useState(false);
-  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
-  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [immersive, setImmersive] = useState(false);
+  const compass = useCompass();
+  const [scanning, setScanning] = useState(false);
+  const [light, setLight] = useLightMode();
+  const hasPlanImage = buildingMap.floors.some((f) => f.backgroundImage);
+  const [positionNote, setPositionNote] = useState<string | null>(null);
   // Câmera do mapa: começa mostrando a rota inteira; passa a seguir a pessoa quando ela começa a andar.
   const [overview, setOverview] = useState(true);
   // Piso exibido no mapa: normalmente o piso onde a pessoa está; dá para espiar os outros pisos da rota.
   const [viewFloorId, setViewFloorId] = useState<string | null>(null);
   const [cameraTick, setCameraTick] = useState(0);
-  const videoRef = useRef<HTMLVideoElement>(null);
 
   // Memorizada: um objeto novo a cada renderização faria o hook de navegação reiniciar em loop.
   const route = useMemo(
@@ -163,33 +173,61 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route, spoken.key]);
 
-  const toggleCamera = async () => {
-    haptics.light();
-    if (cameraOn) {
-      cameraStream?.getTracks().forEach((t) => t.stop());
-      setCameraStream(null);
-      setCameraOn(false);
+  // Bússola: com o norte da planta medido, o marcador e a seta imersiva apontam para onde o celular aponta.
+  const floorNorth = floorOf(activeFloorId)?.northDeg;
+  const compassLive = compass.status === 'ok' && compass.heading !== null;
+  const puckHeading = compassLive && floorNorth !== undefined ? ((compass.heading as number) - floorNorth + 360) % 360 : nav.heading;
+  const here = nav.remainingPath[0];
+  const nextVertex = nav.remainingPath[1];
+  const walkBearing = !segmentDone && floorNorth !== undefined && here && nextVertex ? compassBearing(floorNorth, here, nextVertex) : null;
+
+  // Placa lida no caminho: corrige a posição na rota, troca de piso se for o caso, ou recalcula a rota.
+  const onPlate = (nodeId: string, name: string) => {
+    setScanning(false);
+    const node = buildingMap.nodes.find((n) => n.id === nodeId);
+    if (!node) return;
+    const dist = (pts: Point[]) => {
+      let best = Infinity;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+        const t = len2 > 0 ? Math.max(0, Math.min(1, ((node.x - a.x) * (b.x - a.x) + (node.y - a.y) * (b.y - a.y)) / len2)) : 0;
+        best = Math.min(best, Math.hypot(a.x + (b.x - a.x) * t - node.x, a.y + (b.y - a.y) * t - node.y));
+      }
+      return best;
+    };
+    const onSeg = segments.findIndex((sg, i) => i >= segIdx && sg.floorId === node.floorId && dist(sg.points) <= 20);
+    if (onSeg === -1) {
+      audioNav.speak(`Você está em ${name}. Recalculando a rota.`);
+      onReroute(nodeId);
       return;
     }
-    setCameraError(null);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      setCameraStream(stream);
-      setCameraOn(true);
-    } catch {
-      setCameraError('Não foi possível abrir a câmera. O mapa continua disponível.');
+    if (onSeg !== segIdx) {
+      setSegIdx(onSeg);
+      setViewFloorId(null);
+      setPositionNote(`Posição confirmada em ${name}`);
+      window.setTimeout(() => nav.jumpToPoint({ x: node.x, y: node.y }), 0);
+    } else {
+      nav.jumpToPoint({ x: node.x, y: node.y });
+      setPositionNote(`Posição confirmada em ${name}`);
     }
+    setOverview(false);
+    setCameraTick((t) => t + 1);
+    audioNav.speak(`Posição confirmada. ${name}.`);
   };
 
   useEffect(() => {
-    if (cameraOn && videoRef.current && cameraStream) videoRef.current.srcObject = cameraStream;
-  }, [cameraOn, cameraStream]);
+    if (!positionNote) return;
+    const t = window.setTimeout(() => setPositionNote(null), 3500);
+    return () => window.clearTimeout(t);
+  }, [positionNote]);
 
-  useEffect(() => {
-    return () => {
-      cameraStream?.getTracks().forEach((t) => t.stop());
-    };
-  }, [cameraStream]);
+  const openImmersive = async () => {
+    haptics.light();
+    await compass.start(); // no iPhone a permissão da bússola só pode ser pedida a partir de um toque
+    setImmersive(true);
+  };
 
   if (!route || !segment) {
     return (
@@ -239,6 +277,7 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
         onClick={() => {
           haptics.light();
           nav.requestSensorPermission();
+          void compass.start();
         }}
       >
         <Footprints size={20} /> Acompanhar meus passos
@@ -272,16 +311,52 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
         </button>
       </div>
 
-      {/* Mapa ou câmera */}
+      {scanning && (
+        <QrScanner
+          buildingMap={buildingMap}
+          titulo="Confirmar posição"
+          onAccept={onPlate}
+          onClose={(motivo) => {
+            setScanning(false);
+            if (motivo) setPositionNote(motivo);
+          }}
+        />
+      )}
+
+      {immersive && (
+        <ImmersiveView
+          bearing={walkBearing}
+          heading={compass.heading}
+          compassStatus={compass.status}
+          sign={sign}
+          remainingMeters={remaining}
+          arrived={arrived}
+          onClose={() => setImmersive(false)}
+          miniMap={
+            <InteractiveMapCanvas
+              variant="nav"
+              className="!min-h-0"
+              buildingMap={buildingMap}
+              activeFloorId={activeFloorId}
+              routeResult={route}
+              selectedUnitId={selectedUnitId}
+              startNodeId={originId}
+              targetNodeId={targetNodeId}
+              overview={false}
+              userPosition={nav.currentPosition}
+              userHeading={puckHeading}
+              autoFollow
+              remainingPath={nav.remainingPath}
+              traversedPath={nav.traversedPath}
+              minimal
+            />
+          }
+        />
+      )}
+
+      {/* Mapa */}
       <div className="relative min-h-0 flex-1">
-        {cameraOn ? (
-          <div className="relative h-full w-full bg-black">
-            <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" />
-            <p className="absolute inset-x-0 bottom-4 text-center text-[13px] font-medium text-white/85">
-              A câmera só mostra o corredor; siga a placa acima.
-            </p>
-          </div>
-        ) : (
+        {(
           <>
             <InteractiveMapCanvas
               variant="nav"
@@ -300,7 +375,7 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
                 setCameraTick((t) => t + 1);
               }}
               userPosition={(viewFloorId ?? activeFloorId) === activeFloorId ? nav.currentPosition : null}
-              userHeading={nav.heading}
+              userHeading={puckHeading}
               autoFollow={nav.autoFollow}
               onUserPan={() => nav.setAutoFollow(false)}
               traversedPath={nav.traversedPath}
@@ -333,6 +408,37 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
                   );
                 })}
               </div>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                haptics.light();
+                setScanning(true);
+              }}
+              className="btn-icone hud-control absolute right-3 z-20 bg-papel shadow-[0_0_0_1px_var(--color-linha-forte)]"
+              style={{ top: 112 + 124 + 8 }}
+              aria-label="Confirmar posição lendo uma placa"
+              title="Confirmar posição lendo uma placa"
+            >
+              <ScanLine size={20} />
+            </button>
+            {hasPlanImage && (
+              <button
+                type="button"
+                onClick={() => setLight(!light)}
+                aria-pressed={light}
+                className="btn-icone hud-control absolute right-3 z-20 bg-papel shadow-[0_0_0_1px_var(--color-linha-forte)]"
+                style={{ top: 112 + 124 + 8 + 52 }}
+                aria-label={light ? 'Mostrar a planta do shopping' : 'Mapa leve (sem a imagem da planta)'}
+                title={light ? 'Mostrar a planta' : 'Mapa leve: economiza internet'}
+              >
+                {light ? <ImageIcon size={20} /> : <ImageOff size={20} />}
+              </button>
+            )}
+            {positionNote && (
+              <p role="status" className="tela-entra absolute left-1/2 top-[112px] z-20 -translate-x-1/2 rounded-[10px] bg-saida px-3 py-2 text-[13px] font-semibold text-white shadow-lg">
+                {positionNote}
+              </p>
             )}
             {viewFloorId && viewFloorId !== activeFloorId && (
               <button
@@ -384,15 +490,14 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
           </dl>
         </div>
 
-        {cameraError && <p className="aviso mt-3">{cameraError}</p>}
 
         <div className="mt-4 flex items-center gap-2">
           {primary}
           <button type="button" className="btn-icone bg-trilho" onClick={onSteps} aria-label="Ver passo a passo">
             <List size={20} />
           </button>
-          <button type="button" className="btn-icone bg-trilho" onClick={toggleCamera} aria-label={cameraOn ? 'Voltar ao mapa' : 'Ver pela câmera'} aria-pressed={cameraOn}>
-            {cameraOn ? <MapIcon size={20} /> : <Camera size={20} />}
+          <button type="button" className="btn-icone bg-trilho" onClick={() => void openImmersive()} aria-label="Modo imersivo (câmera)" title="Modo imersivo">
+            <Camera size={20} />
           </button>
           <button type="button" className="btn-icone bg-trilho" onClick={onBack} aria-label="Encerrar navegação">
             <X size={20} />

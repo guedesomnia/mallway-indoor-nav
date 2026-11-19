@@ -1,6 +1,7 @@
 import type { BuildingMap, MapPackage } from '../types/map';
 import { API_BASE } from './http';
 import { cachePlans } from './planCache';
+import { isLightMode } from '../utils/lightMode';
 
 export const SUPPORTED_SCHEMA = 1;
 const CACHE_PREFIX = 'mallway:pkg:v1:';
@@ -110,7 +111,8 @@ export async function loadPublishedMap(mallId: string, timeoutMs = 8000): Promis
     }
     const fetchedAt = Date.now();
     writeCache(mallId, pkg, fetchedAt);
-    void cachePlans(pkg.map.floors.map((f) => f.backgroundImage)); // plantas também ficam disponíveis sem sinal
+    // plantas também ficam disponíveis sem sinal (no modo leve nem são baixadas)
+    if (!isLightMode()) void cachePlans(pkg.map.floors.map((f) => f.backgroundImage));
     return { map: pkg.map, version: pkg.version, publishedAt: pkg.publishedAt, fetchedAt, source: 'network' };
   } catch (e) {
     if (e instanceof MapUnavailableError) throw e;

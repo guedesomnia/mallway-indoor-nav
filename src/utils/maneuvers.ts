@@ -76,3 +76,24 @@ export const CONNECTOR_LABEL: Record<VerticalType, string> = {
   stairs: 'Escada',
   ramp: 'Rampa',
 };
+
+/** Ângulo de A→B no referencial da planta, em graus no sentido horário a partir do "para cima". */
+export function mapAngleDeg(a: Point, b: Point): number {
+  return ((Math.atan2(b.x - a.x, -(b.y - a.y)) * 180) / Math.PI + 360) % 360;
+}
+
+/** Direção da bússola (0 = norte) de A→B, sabendo para onde aponta o "para cima" da planta. */
+export function compassBearing(northDeg: number, a: Point, b: Point): number {
+  return (northDeg + mapAngleDeg(a, b)) % 360;
+}
+
+/** Quanto girar a partir de onde o celular aponta para ficar de frente para `bearing`: -180..180 (positivo = direita). */
+export function relativeTurn(bearing: number, heading: number): number {
+  const d = (((bearing - heading) % 360) + 540) % 360 - 180;
+  return d === -180 ? 180 : d;
+}
+
+/** Medição de norte: a pessoa olha de A para B com o celular; a bússola dá `heading`. */
+export function northFromMeasurement(heading: number, a: Point, b: Point): number {
+  return Math.round(((heading - mapAngleDeg(a, b)) % 360 + 360) % 360);
+}

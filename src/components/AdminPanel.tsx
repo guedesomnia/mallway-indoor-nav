@@ -6,6 +6,7 @@ import { CATEGORY_LABEL, Monograma } from '../ui/kit';
 import { InteractiveMapCanvas } from './InteractiveMapCanvas';
 import { MapStudioEditor, type EditorTool } from './MapStudioEditor';
 import { PlatesList } from './MasterTeamDashboard';
+import { FloorNorthEditor, LocationEditor } from './MallSettings';
 
 type Secao = 'mapa' | 'lojas' | 'placas' | 'dados' | 'indicadores';
 
@@ -318,10 +319,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ buildingMap, onUpdateMap
                 </div>
               </div>
 
+              <h2 className="rotulo mb-2 mt-8">Localização</h2>
+              <div className="cartao p-5">
+                <LocationEditor map={buildingMap} onChange={(location) => onUpdateMap({ ...buildingMap, location })} />
+              </div>
+
               <h2 className="rotulo mb-2 mt-8">Pisos</h2>
               <ul className="cartao divide-y divide-linha">
                 {buildingMap.floors.map((f) => (
-                  <li key={f.id} className="flex items-center gap-4 px-5 py-3">
+                  <li key={f.id} className="px-5 py-3">
+                    <div className="flex items-center gap-4">
                     <span className="num flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-asfalto text-[15px] font-bold text-white">{f.shortName || '–'}</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-[15px] font-semibold">{f.name}</p>
@@ -332,10 +339,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ buildingMap, onUpdateMap
                     <span className={`etiqueta ${f.scaleCalibrated ? 'etiqueta-saida' : 'etiqueta-alerta'}`}>
                       {f.scaleCalibrated ? `${f.metersPerPixel?.toFixed(3)} m/px` : 'Escala não calibrada'}
                     </span>
+                    </div>
+                    <FloorNorthEditor
+                      map={buildingMap}
+                      floor={f}
+                      onChange={(northDeg) =>
+                        onUpdateMap({ ...buildingMap, floors: buildingMap.floors.map((x) => (x.id === f.id ? { ...x, northDeg } : x)) })
+                      }
+                    />
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-[13px] text-concreto">A escala é calibrada em “Validar e publicar”, a partir de dois pontos com distância conhecida.</p>
+              <p className="mt-3 text-[13px] text-concreto">
+                A escala é calibrada em “Validar e publicar”. O norte de cada piso faz a seta do modo imersivo apontar para o caminho real; sem ele, a
+                seta mostra só a próxima manobra.
+              </p>
             </div>
           </div>
         )}

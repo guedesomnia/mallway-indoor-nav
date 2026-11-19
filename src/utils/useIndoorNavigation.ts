@@ -264,22 +264,10 @@ export function useIndoorNavigation(
       }
     };
 
-    const handleOrientation = (e: DeviceOrientationEvent) => {
-      // @ts-expect-error webkitCompassHeading existe no Safari iOS
-      if (typeof e.webkitCompassHeading === 'number') {
-        // @ts-expect-error webkitCompassHeading
-        setHeading(e.webkitCompassHeading);
-      } else if (e.alpha !== null) {
-        setHeading(360 - e.alpha);
-      }
-    };
-
+    // A bússola fica em useCompass: aqui `heading` é sempre a direção da rota no referencial da planta.
     window.addEventListener('devicemotion', handleDeviceMotion);
-    window.addEventListener('deviceorientation', handleOrientation);
-
     return () => {
       window.removeEventListener('devicemotion', handleDeviceMotion);
-      window.removeEventListener('deviceorientation', handleOrientation);
     };
   }, [sensorActive, stepForward]);
 
@@ -306,6 +294,25 @@ export function useIndoorNavigation(
       setSensorActive(true);
     }
   };
+
+  /** Reposiciona a pessoa no ponto da rota mais próximo de `p` (ex.: depois de ler uma placa no caminho). */
+  const jumpToPoint = useCallback((p: Point) => {
+    if (rawPoints.length < 2) return;
+    let best = { d: Infinity, along: 0 };
+    let acc = 0;
+    for (let i = 0; i < rawPoints.length - 1; i++) {
+      const a = rawPoints[i];
+      const b = rawPoints[i + 1];
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      const t = len > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (len * len))) : 0;
+      const d = Math.hypot(a.x + (b.x - a.x) * t - p.x, a.y + (b.y - a.y) * t - p.y);
+      if (d < best.d) best = { d, along: acc + len * t };
+      acc += len;
+    }
+    distanceTraveledPxRef.current = best.along;
+    updatePositionAtDistance(best.along);
+    setAutoFollow(true);
+  }, [rawPoints, updatePositionAtDistance]);
 
   const startSimulation = () => setIsSimulating(true);
   const pauseSimulation = () => {
@@ -346,6 +353,7 @@ export function useIndoorNavigation(
     setAutoFollow,
     hasArrived,
     stepForward,
+    jumpToPoint,
     startSimulation,
     pauseSimulation,
     requestSensorPermission,
