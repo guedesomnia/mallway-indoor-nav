@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2, Minus, Plus, Scan } from 'lucide-react';
-import type { BuildingMap, Point, RouteResult, StoreUnit } from '../types/map';
+import type { BuildingMap, Point, RouteResult, StoreUnit, VerticalType } from '../types/map';
 import { useFloorImage } from '../api/planCache';
 import { metersPerPixel } from '../utils/mapRules';
 
@@ -46,6 +46,20 @@ const MIN_SCALE = 0.2;
 const MAX_SCALE = 4;
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 const pts = (list: Point[]) => list.map((p) => `${p.x},${p.y}`).join(' ');
+
+/** Pictograma de conector desenhado em SVG (centro 0,0, caixa de 26 px). */
+function ConnectorGlyph({ type }: { type: VerticalType }) {
+  if (type === 'elevator') return <path d="M -5 -2 L 0 -8 L 5 -2 Z M -5 2 L 0 8 L 5 2 Z" fill={INK} />;
+  if (type === 'escalator')
+    return (
+      <g fill="none" stroke={INK} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M -8 6 L -4 6 L 4 -4 L 8 -4" />
+        <path d="M 1 -7 L 5 -7 L 5 -3" />
+      </g>
+    );
+  if (type === 'stairs') return <path d="M -8 7 L -8 3 L -3 3 L -3 -1 L 2 -1 L 2 -5 L 8 -5" fill="none" stroke={INK} strokeWidth={2.4} strokeLinejoin="round" />;
+  return <path d="M -8 6 L 8 -4" fill="none" stroke={INK} strokeWidth={2.6} strokeLinecap="round" />;
+}
 
 /** Comprimento "redondo" para a barra de escala (1, 2, 5 × 10ⁿ metros). */
 function niceMeters(target: number): number {
@@ -281,6 +295,17 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
   const targetNode = targetNodeId ? nodesOnFloor.find((n) => n.id === targetNodeId) : undefined;
   const startNode = startNodeId ? nodesOnFloor.find((n) => n.id === startNodeId) : undefined;
   const labelW = targetLabel ? Math.min(220, targetLabel.length * 7.2 + 22) : 0;
+
+  // Escadas, escadas rolantes e elevadores deste piso; os que a rota usa ficam em destaque e nomeados.
+  const samePoint = (a: Point | undefined, b: { x: number; y: number }) => !!a && a.x === b.x && a.y === b.y;
+  const connectorMarks = nodesOnFloor
+    .map((node) => {
+      const vc = buildingMap.verticalConnectors.find((c) => c.id === node.connectorId || c.connections.some((cn) => cn.nodeId === node.id));
+      if (!vc && node.type !== 'vertical_connector') return null;
+      const onRoute = !!routePoints && (samePoint(routePoints[0], node) || samePoint(routePoints[routePoints.length - 1], node));
+      return { node, type: (vc?.type ?? 'elevator') as VerticalType, name: vc?.name ?? node.label ?? '', onRoute };
+    })
+    .filter((m): m is NonNullable<typeof m> => m !== null);
 
   const scaleBarMeters = niceMeters((72 * mpp) / scale);
   const scaleBarPx = (scaleBarMeters / mpp) * scale;
@@ -531,6 +556,26 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
             })}
           </g>
         )}
+
+        {/* Conectores entre pisos (fora do editor, onde já aparecem como pontos) */}
+        {!isEditorMode &&
+          connectorMarks.map((c) => {
+            const w = Math.min(230, c.name.length * 7 + 22);
+            return (
+              <g key={`vc-${c.node.id}`} transform={`translate(${c.node.x}, ${c.node.y}) scale(${k})`} className="pointer-events-none">
+                <rect x={-14} y={-14} width={28} height={28} rx={7} fill={c.onRoute ? FAIXA : '#ffffff'} stroke={INK} strokeWidth={c.onRoute ? 2.5 : 1.75} />
+                <ConnectorGlyph type={c.type} />
+                {c.onRoute && c.name && (
+                  <g transform="translate(0, -20)">
+                    <rect x={-w / 2} y={-22} width={w} height={22} rx={6} fill="#ffffff" stroke={INK} strokeWidth={1.5} />
+                    <text x={0} y={-6.5} textAnchor="middle" fill={INK} fontSize={12} fontWeight={600}>
+                      {c.name.length > 30 ? `${c.name.slice(0, 29)}…` : c.name}
+                    </text>
+                  </g>
+                )}
+              </g>
+            );
+          })}
 
         {/* Partida */}
         {isNav && startNode && (

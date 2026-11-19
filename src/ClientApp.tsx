@@ -101,6 +101,8 @@ export function ClientApp({ shoppings, activeShopping, mapInfo, isStaff, onSwitc
         buildingMap={activeShopping}
         unit={destino.unit}
         meters={destino.metros}
+        originId={origem}
+        targetNodeId={destino.nodeId}
         userProfile={perfil}
         onBack={() => ir('lojas')}
         onStartRoute={() => ir('rota')}

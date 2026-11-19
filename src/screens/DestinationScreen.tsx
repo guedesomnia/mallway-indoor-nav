@@ -1,23 +1,32 @@
-import React from 'react';
-import { Clock, Navigation, Phone } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { ArrowDown, ArrowUp, Clock, Navigation, Phone } from 'lucide-react';
 import type { BuildingMap, StoreUnit, UserProfile } from '../types/map';
 import { haptics } from '../utils/haptics';
 import { BarraTopo, CATEGORY_LABEL, Monograma, walkMinutes } from '../ui/kit';
+import { calculateIndoorRoute } from '../utils/pathfinding';
+import { CONNECTOR_LABEL, routeLegs } from '../utils/maneuvers';
 
 interface DestinationScreenProps {
   buildingMap: BuildingMap;
   unit: StoreUnit;
   meters: number;
+  originId: string;
+  targetNodeId: string;
   userProfile: UserProfile;
   onBack: () => void;
   onStartRoute: () => void;
 }
 
 /** Só mostra o que está cadastrado no mapa. Loja sem informação não ganha texto inventado. */
-export const DestinationScreen: React.FC<DestinationScreenProps> = ({ buildingMap, unit, meters, userProfile, onBack, onStartRoute }) => {
+export const DestinationScreen: React.FC<DestinationScreenProps> = ({ buildingMap, unit, meters, originId, targetNodeId, userProfile, onBack, onStartRoute }) => {
   const floor = buildingMap.floors.find((f) => f.id === unit.floorId);
   const pickup = unit.courierPickup;
   const isCourier = userProfile === 'courier';
+  const legs = useMemo(() => {
+    const r = calculateIndoorRoute(buildingMap, originId, targetNodeId, userProfile);
+    return r ? routeLegs(buildingMap, r) : [];
+  }, [buildingMap, originId, targetNodeId, userProfile]);
+  const changesFloor = legs.some((l) => l.kind === 'connector');
 
   return (
     <div className="flex h-full flex-col bg-papel">
@@ -51,6 +60,33 @@ export const DestinationScreen: React.FC<DestinationScreenProps> = ({ buildingMa
         </dl>
 
         <div className="space-y-6 px-5 py-6">
+          {changesFloor && (
+            <section>
+              <h2 className="rotulo mb-2">Como chegar</h2>
+              <ol className="cartao divide-y divide-linha">
+                {legs.map((l, i) =>
+                  l.kind === 'walk' ? (
+                    <li key={i} className="flex items-center gap-3 px-4 py-3">
+                      <span className="num flex h-9 min-w-9 items-center justify-center rounded-[8px] bg-asfalto px-1.5 text-[14px] font-bold text-white">{l.floorShort}</span>
+                      <span className="flex-1 text-[15px]">Caminhe pelo {l.floorName}</span>
+                      <span className="num text-[17px] font-bold">{l.meters} m</span>
+                    </li>
+                  ) : (
+                    <li key={i} className="flex items-center gap-3 bg-faixa-clara px-4 py-3">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-faixa text-asfalto">{l.up ? <ArrowUp size={18} strokeWidth={2.5} /> : <ArrowDown size={18} strokeWidth={2.5} />}</span>
+                      <span className="flex-1 text-[15px]">
+                        <span className="font-semibold">{l.name}</span>
+                        <span className="block text-[13px] text-grafite">
+                          {CONNECTOR_LABEL[l.type]} · {l.up ? 'suba' : 'desça'} para {l.toFloorName}
+                        </span>
+                      </span>
+                    </li>
+                  ),
+                )}
+              </ol>
+            </section>
+          )}
+
           {isCourier && (
             <section>
               <h2 className="rotulo mb-2">Retirada</h2>

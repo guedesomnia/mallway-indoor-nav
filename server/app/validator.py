@@ -134,6 +134,17 @@ def validate_map(
     if not isinstance(map_data.get("name"), str) or not map_data["name"].strip():
         c.error("MAP_SHAPE", "O shopping precisa de um nome")
 
+    loc = map_data.get("location")
+    if loc is None:
+        c.warn("LOCATION_MISSING", "Shopping sem localização: o app não consegue recusar acesso de quem está fora dele")
+    elif not (
+        isinstance(loc, dict)
+        and is_number(loc.get("lat")) and -90 <= loc["lat"] <= 90
+        and is_number(loc.get("lng")) and -180 <= loc["lng"] <= 180
+        and is_number(loc.get("radiusM")) and 50 <= loc["radiusM"] <= 5000
+    ):
+        c.error("LOCATION_INVALID", "Localização do shopping inválida: latitude, longitude e raio entre 50 e 5000 m")
+
     fatal = False
     for key in ("floors", "units", "nodes", "edges"):
         if not isinstance(map_data.get(key), list):
@@ -172,6 +183,9 @@ def validate_map(
             )
         else:
             mpp_by_floor[fid] = float(mpp)
+        north = f.get("northDeg")
+        if north is not None and not (is_number(north) and 0 <= north < 360):
+            c.error("FLOOR_NORTH_INVALID", f"Direção do norte do piso '{f.get('name', fid)}' deve estar entre 0 e 359 graus", _ref("floor", fid))
         _check_image(f, mall_id, public_dir, c)
 
     # --- nós ---

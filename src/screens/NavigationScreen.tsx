@@ -44,6 +44,8 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
   const [cameraError, setCameraError] = useState<string | null>(null);
   // Câmera do mapa: começa mostrando a rota inteira; passa a seguir a pessoa quando ela começa a andar.
   const [overview, setOverview] = useState(true);
+  // Piso exibido no mapa: normalmente o piso onde a pessoa está; dá para espiar os outros pisos da rota.
+  const [viewFloorId, setViewFloorId] = useState<string | null>(null);
   const [cameraTick, setCameraTick] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -124,10 +126,19 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
       key: `${segIdx}:${maneuver.vertex.x},${maneuver.vertex.y}:${near ? 'perto' : 'longe'}`,
       text: near ? `${verb}.` : `Em ${meters} metros, ${verb.toLowerCase()}.`,
     };
+  } else if (!isLastSegment && vertical?.connector && nextFloor) {
+    const c = vertical.connector;
+    const near = segRemaining <= 12;
+    const tipo = c.type === 'stairs' ? 'stairs' : c.type === 'escalator' ? 'escalator' : 'elevator';
+    sign = {
+      tipo: near ? tipo : 'straight',
+      titulo: near ? `${c.name} à frente` : `Siga até ${c.name}`,
+      detalhe: `${segRemaining} m · depois ${c.up ? 'suba' : 'desça'} para ${nextFloor.shortName || nextFloor.name}`,
+    };
+    spoken = { key: `${segIdx}:conector:${near ? 'perto' : 'longe'}`, text: `Siga até ${c.name}. Depois, ${c.up ? 'suba' : 'desça'} para ${nextFloor.name}.` };
   } else {
-    const goal = isLastSegment ? destName : nextFloor ? `o acesso a ${nextFloor.name}` : destName;
-    sign = { tipo: 'straight', titulo: 'Siga em frente', detalhe: `${segRemaining} m até ${goal}` };
-    spoken = { key: `${segIdx}:reto`, text: `Siga em frente até ${goal}.` };
+    sign = { tipo: 'straight', titulo: 'Siga em frente', detalhe: `${segRemaining} m até ${destName}` };
+    spoken = { key: `${segIdx}:reto`, text: `Siga em frente até ${destName}.` };
   }
 
   const laterMeters = segments.slice(segIdx + 1).reduce((acc, s) => acc + s.distanceMeters, 0);
@@ -211,6 +222,7 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
         className="btn btn-sinal btn-lg flex-1"
         onClick={() => {
           setSegIdx((i) => i + 1);
+          setViewFloorId(null);
           setOverview(true);
           setCameraTick((t) => t + 1);
           resumeFollowRef.current = true;
@@ -274,7 +286,7 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
             <InteractiveMapCanvas
               variant="nav"
               buildingMap={buildingMap}
-              activeFloorId={activeFloorId}
+              activeFloorId={viewFloorId ?? activeFloorId}
               routeResult={route}
               selectedUnitId={selectedUnitId}
               startNodeId={originId}
@@ -287,14 +299,54 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({
                 setOverview(true);
                 setCameraTick((t) => t + 1);
               }}
-              userPosition={nav.currentPosition}
+              userPosition={(viewFloorId ?? activeFloorId) === activeFloorId ? nav.currentPosition : null}
               userHeading={nav.heading}
               autoFollow={nav.autoFollow}
               onUserPan={() => nav.setAutoFollow(false)}
               traversedPath={nav.traversedPath}
               remainingPath={nav.remainingPath}
             />
-            {(overview ? nav.progressPercent > 0 || moving : !nav.autoFollow) && (
+            {segments.length > 1 && (
+              <div className="hud-control absolute left-3 z-20 flex flex-col gap-1" style={{ top: 112 }} role="group" aria-label="Pisos da rota">
+                {segments.map((sg, i) => {
+                  const f = floorOf(sg.floorId);
+                  const shown = (viewFloorId ?? activeFloorId) === sg.floorId;
+                  const here = sg.floorId === activeFloorId;
+                  return (
+                    <button
+                      key={sg.floorId + i}
+                      type="button"
+                      aria-pressed={shown}
+                      onClick={() => {
+                        setViewFloorId(here ? null : sg.floorId);
+                        setOverview(true);
+                        setCameraTick((t) => t + 1);
+                      }}
+                      className={`num flex h-10 min-w-10 items-center justify-center gap-1 rounded-[10px] px-2 text-[14px] font-bold shadow-[0_0_0_1px_var(--color-linha-forte)] ${
+                        shown ? 'bg-asfalto text-white' : 'bg-papel text-asfalto'
+                      }`}
+                      title={here ? 'Piso onde você está' : `Ver ${f?.name ?? ''}`}
+                    >
+                      {f?.shortName || f?.name}
+                      {here && <span className="h-1.5 w-1.5 rounded-full bg-faixa" aria-label="você está aqui" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {viewFloorId && viewFloorId !== activeFloorId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setViewFloorId(null);
+                  setCameraTick((t) => t + 1);
+                }}
+                className="btn btn-sm btn-sinal absolute bottom-4 left-1/2 z-20 -translate-x-1/2 shadow-lg"
+              >
+                Vendo {floorOf(viewFloorId)?.shortName || floorOf(viewFloorId)?.name} · voltar para onde estou
+              </button>
+            )}
+            {!viewFloorId && (overview ? nav.progressPercent > 0 || moving : !nav.autoFollow) && (
               <button type="button" onClick={followMe} className="btn btn-sm btn-asfalto absolute bottom-4 left-1/2 z-20 -translate-x-1/2 shadow-lg">
                 <Crosshair size={16} /> Centralizar em mim
               </button>

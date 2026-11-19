@@ -26,6 +26,7 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({ buildingMap, originI
   const [category, setCategory] = useState<CategoryType | 'all'>('all');
 
   const origin = buildingMap.nodes.find((n) => n.id === originId);
+  const elevation = (floorId: string | undefined) => buildingMap.floors.find((f) => f.id === floorId)?.elevation ?? 0;
   const floorName = (floorId: string) => buildingMap.floors.find((f) => f.id === floorId)?.name ?? '';
 
   // Distância real (metros a pé) da posição atual até a porta de cada loja, numa única busca no grafo.
@@ -164,6 +165,12 @@ export const StoresScreen: React.FC<StoresScreenProps> = ({ buildingMap, originI
                       <span className="mt-0.5 block truncate text-[13px] text-concreto">
                         {[s.unit.code, floorName(s.unit.floorId), s.unit.sector].filter(Boolean).join(' · ')}
                       </span>
+                      {s.unit.floorId !== origin?.floorId && (
+                        <span className="etiqueta etiqueta-faixa mt-1">
+                          {elevation(s.unit.floorId) > elevation(origin?.floorId) ? 'Subir' : 'Descer'} para{' '}
+                          {buildingMap.floors.find((f) => f.id === s.unit.floorId)?.shortName}
+                        </span>
+                      )}
                       {note && <span className="mt-0.5 block truncate text-[13px] text-grafite">{note}</span>}
                     </span>
                     <span className="shrink-0 text-right">

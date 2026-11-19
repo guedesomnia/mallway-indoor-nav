@@ -1,4 +1,4 @@
-import type { Point } from '../types/map';
+import type { BuildingMap, Point, RouteResult, VerticalType } from '../types/map';
 
 export type Turn = 'left' | 'right' | 'back';
 
@@ -47,3 +47,32 @@ export function nextManeuver(path: Point[], minAngleDeg = 30): Maneuver | null {
 export function roundMeters(m: number): number {
   return m > 20 ? Math.round(m / 5) * 5 : Math.max(1, Math.round(m));
 }
+
+
+export type RouteLeg =
+  | { kind: 'walk'; floorId: string; floorName: string; floorShort: string; meters: number }
+  | { kind: 'connector'; name: string; type: VerticalType; up: boolean; toFloorName: string; toFloorShort: string };
+
+/** Trajeto em trechos legíveis: "Térreo 85 m → Elevador de Serviço 2 (sobe) → Piso 2 40 m". */
+export function routeLegs(map: BuildingMap, route: RouteResult): RouteLeg[] {
+  const floor = (id: string) => map.floors.find((f) => f.id === id);
+  const vertical = route.instructions.filter((i) => i.connector);
+  const legs: RouteLeg[] = [];
+  route.floorSegments.forEach((seg, idx) => {
+    const f = floor(seg.floorId);
+    legs.push({ kind: 'walk', floorId: seg.floorId, floorName: f?.name ?? '', floorShort: f?.shortName || f?.name || '', meters: seg.distanceMeters });
+    const c = vertical[idx]?.connector;
+    if (c && idx < route.floorSegments.length - 1) {
+      const to = floor(c.toFloorId);
+      legs.push({ kind: 'connector', name: c.name, type: c.type, up: c.up, toFloorName: to?.name ?? '', toFloorShort: to?.shortName || to?.name || '' });
+    }
+  });
+  return legs;
+}
+
+export const CONNECTOR_LABEL: Record<VerticalType, string> = {
+  elevator: 'Elevador',
+  escalator: 'Escada rolante',
+  stairs: 'Escada',
+  ramp: 'Rampa',
+};

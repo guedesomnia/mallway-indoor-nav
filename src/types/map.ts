@@ -94,6 +94,20 @@ export interface FloorLevel {
   backgroundOpacity?: number;
   metersPerPixel?: number; // Escala real do piso. Sem calibração o mapa não é publicável
   scaleCalibrated?: boolean;
+  /**
+   * Para onde aponta o "para cima" da planta, em graus da bússola (0 = norte, 90 = leste).
+   * Medido com o próprio celular, então já está no mesmo referencial da bússola do aparelho.
+   * Sem ele o modo imersivo mostra só a próxima curva, sem apontar a direção real.
+   */
+  northDeg?: number;
+}
+
+/** Onde o shopping fica: usado para recusar acesso de quem não está lá. */
+export interface MallLocation {
+  lat: number;
+  lng: number;
+  /** Raio que conta como "dentro do shopping", em metros (inclui estacionamento). */
+  radiusM: number;
 }
 
 export interface BuildingMap {
@@ -103,6 +117,7 @@ export interface BuildingMap {
   city?: string;
   state?: string;
   status?: 'active' | 'deploying' | 'draft';
+  location?: MallLocation;
   logoBadge?: string;
   floors: FloorLevel[];
   units: StoreUnit[];
@@ -123,6 +138,8 @@ export interface RouteInstruction {
   estimatedSeconds: number;
   hasPhoto?: boolean;
   photoDescription?: string;
+  /** Só nas trocas de piso: qual conector usar e para onde ele leva. */
+  connector?: { name: string; type: VerticalType; toFloorId: string; up: boolean };
 }
 
 export interface RouteResult {

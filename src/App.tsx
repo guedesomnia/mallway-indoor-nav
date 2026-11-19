@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, ArrowLeft, Check, Download, LogOut, Smartphone } from 'lucide-react';
 import { ClientApp } from './ClientApp';
+import { GeoGate } from './components/GeoGate';
 import { LoginScreen, MapErrorScreen, NoMallScreen, Splash } from './components/StateScreens';
 import { adminApi, slugify, type MallSummary } from './api/admin';
 import { ApiError } from './api/http';
@@ -187,19 +188,21 @@ export function App() {
     }
     const { loaded } = clientState;
     return (
-      <ClientApp
-        key={loaded.map.id}
-        shoppings={[loaded.map]}
-        activeShopping={loaded.map}
-        mapInfo={{ source: loaded.source, version: loaded.version, fetchedAt: loaded.fetchedAt }}
-        isStaff={isStaff}
-        onSwitchShopping={() => undefined}
-        onOpenAdmin={() => {
-          setAdminMallId(loaded.map.id);
-          goAdmin('mall_admin');
-        }}
-        onOtherMall={(url) => window.location.assign(url)}
-      />
+      <GeoGate mallId={loaded.map.id} mallName={loaded.map.name} location={loaded.map.location} bypass={isStaff}>
+        <ClientApp
+          key={loaded.map.id}
+          shoppings={[loaded.map]}
+          activeShopping={loaded.map}
+          mapInfo={{ source: loaded.source, version: loaded.version, fetchedAt: loaded.fetchedAt }}
+          isStaff={isStaff}
+          onSwitchShopping={() => undefined}
+          onOpenAdmin={() => {
+            setAdminMallId(loaded.map.id);
+            goAdmin('mall_admin');
+          }}
+          onOtherMall={(url) => window.location.assign(url)}
+        />
+      </GeoGate>
     );
   }
 

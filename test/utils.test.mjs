@@ -202,3 +202,32 @@ test('distâncias: comprimento do caminho e arredondamento para falar', () => {
   assert.equal(roundMeters(18.4), 18);
   assert.equal(roundMeters(0.2), 1);
 });
+
+// ---------------------------------------------------------------- presença no shopping
+const { distanceMeters, classifyPresence, formatDistance } = load('src/utils/geo.ts');
+const BANGU = { lat: -22.8796, lng: -43.4655, radiusM: 400 };
+
+test('geo: distância conhecida (Bangu ao Centro do Rio ~ 30 km)', () => {
+  const d = distanceMeters(BANGU, { lat: -22.9035, lng: -43.1758 });
+  assert.ok(d > 29_000 && d < 31_000, String(d));
+  assert.equal(distanceMeters(BANGU, BANGU), 0);
+});
+
+test('geo: dentro do raio libera; longe e com GPS preciso recusa', () => {
+  assert.equal(classifyPresence(BANGU, { lat: -22.8800, lng: -43.4650, accuracyM: 30 }).kind, 'inside');
+  const fora = classifyPresence(BANGU, { lat: -22.9035, lng: -43.1758, accuracyM: 20 });
+  assert.equal(fora.kind, 'outside');
+});
+
+test('geo: GPS impreciso que pode estar dentro não é barrado', () => {
+  // 1,2 km do centro, mas a precisão de 1 km alcança o raio: na dúvida, libera
+  assert.equal(classifyPresence(BANGU, { lat: -22.8904, lng: -43.4655, accuracyM: 1000 }).kind, 'inside');
+  assert.equal(classifyPresence(BANGU, { lat: -22.8904, lng: -43.4655, accuracyM: 50 }).kind, 'outside');
+  assert.equal(classifyPresence(BANGU, { lat: -22.8800, lng: -43.4650, accuracyM: NaN }).kind, 'inside');
+});
+
+test('geo: distância legível', () => {
+  assert.equal(formatDistance(734), '730 m');
+  assert.equal(formatDistance(2345), '2,3 km');
+  assert.equal(formatDistance(33_400), '33 km');
+});

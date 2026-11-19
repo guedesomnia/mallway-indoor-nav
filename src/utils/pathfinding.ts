@@ -290,6 +290,12 @@ export function calculateIndoorRoute(
         floorName: floorNameMap.get(currentFloorId) || '',
         title: `Use ${edge.connectorName || 'o acesso entre pisos'}`,
         description: `${goingUp ? 'Suba' : 'Desça'} até ${targetFloorName}.`,
+        connector: {
+          name: edge.connectorName || 'acesso entre pisos',
+          type: edge.connectorType ?? 'elevator',
+          toFloorId: edge.targetFloorId,
+          up: goingUp,
+        },
         iconType: edge.connectorType === 'stairs' ? 'stairs' : edge.connectorType === 'escalator' ? 'escalator' : 'elevator',
         estimatedSeconds: 30
       });

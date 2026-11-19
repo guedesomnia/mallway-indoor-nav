@@ -157,6 +157,27 @@ def test_uploaded_image_must_exist_on_disk(tmp_path):
     assert "FLOOR_IMAGE_MISSING" in codes(validate_map(m, mall_id="shop-teste", public_dir=tmp_path))
 
 
+def test_location_rules():
+    m = good_map()
+    r = validate_map(m)
+    assert "LOCATION_MISSING" in codes(r, "warnings") and r["ok"]
+    m["location"] = {"lat": -22.88, "lng": -43.46, "radiusM": 400}
+    r = validate_map(m)
+    assert r["ok"] and "LOCATION_MISSING" not in codes(r, "warnings")
+    for bad in ({"lat": 200, "lng": 0, "radiusM": 400}, {"lat": 0, "lng": 0, "radiusM": 10}, {"lat": "x", "lng": 0, "radiusM": 400}, "rua x", []):
+        m["location"] = bad
+        assert "LOCATION_INVALID" in codes(validate_map(m)), bad
+
+
+def test_floor_north_rules():
+    m = good_map()
+    m["floors"][0]["northDeg"] = 45
+    assert validate_map(m)["ok"]
+    for bad in (-1, 360, "norte", True):
+        m["floors"][0]["northDeg"] = bad
+        assert "FLOOR_NORTH_INVALID" in codes(validate_map(m)), bad
+
+
 def test_package_too_large():
     assert "PACKAGE_TOO_LARGE" in codes(validate_map(good_map(), max_bytes=100))
 
