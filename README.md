@@ -123,16 +123,26 @@ cliente/cadeirante, rota de entregador acima de 1200 m (sinal de escala errada).
 - Esquema do banco hoje é criado por `create_all`. **Antes de alterar qualquer coluna existente (ex.: tabela de
   telemetria da Fase 2), introduza Alembic.**
 
-## Deploy (VPS com Nginx + systemd + Postgres)
+## Deploy (mesmo VPS da Omnia, isolado dela)
 
-1. Usuário `mallway`, pastas `/opt/mallway` (código), `/var/lib/mallway/public` (mapas e plantas, dono `mallway`),
-   `/var/www/mallway/dist` (build do app), `/etc/mallway/mallway.env` (veja `deploy/mallway.env.example`, perm. 640).
-2. Banco: `CREATE DATABASE mallway; CREATE USER mallway ...` e inclua `mallway` no `pg_dump` diário.
-3. `deploy/mallway-api.service` → `/etc/systemd/system/`; `deploy/nginx-mallway.conf` → sites do Nginx;
-   `certbot --nginx -d mallway.omniasoftwares.com`.
-4. Primeira carga: `python -m scripts.seed` e `python -m scripts.create_admin ...` no servidor.
-5. **Plantas enviadas ficam só em disco**: agende `deploy/backup-plantas.sh` (o `pg_dump` não as cobre).
-6. Atualizações: `./deploy/deploy.sh` (roda os testes antes de reiniciar).
+No ar em `https://poraqui.omniasoftwares.com`. Nada da Omnia é alterado: usuário, pastas, serviço, site do Nginx,
+certificado e banco são próprios.
+
+| Peça | Onde | Observação |
+|---|---|---|
+| Código da API | `/opt/mallway/server` (+ `.venv`) | dono root |
+| Dados | `/var/lib/mallway/db/poraqui.db` (SQLite), `/var/lib/mallway/public` (mapas e plantas) | dono `mallway`; isolado do Postgres da Omnia |
+| App | `/var/www/mallway/dist` | build do Vite |
+| Config | `/etc/mallway/mallway.env` (640, root:mallway) | ver `deploy/mallway.env.example` |
+| Serviço | `mallway-api` em `127.0.0.1:8091` | a 8000 é da Omnia; `MemoryMax=400M` |
+| Nginx | `sites-available/poraqui` + `snippets/poraqui-app.conf` | `nginx -t` antes de todo reload |
+| Certificado | `certbot certonly --webroot` com nome próprio | não edita arquivos do Nginx nem o certificado da Omnia |
+| DNS | Cloudflare: `A poraqui → IP do VPS`, **DNS only** | |
+
+- **Atualizar:** `./deploy/enviar.sh` (Git Bash, na raiz). Roda os testes, envia só o que está commitado e reinicia a API.
+- **Carga inicial:** `python -m scripts.import_published pacote.json pasta_de_plantas` e
+  `python -m scripts.create_admin email --role master` (no servidor, com o `.env` carregado).
+- **Backup:** o `poraqui.db` e `/var/lib/mallway/public` ainda não entram no backup diário da Omnia — incluir.
 
 ## O que ainda não existe
 

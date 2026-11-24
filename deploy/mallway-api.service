@@ -1,8 +1,9 @@
-# /etc/systemd/system/mallway-api.service
+# /etc/systemd/system/mallway-api.service   (API do Por Aqui; nome técnico interno "mallway")
 # Um único worker de propósito: o limite de tentativas de login vive em memória do processo.
+# Porta 8091: a 8000 do mesmo servidor é da Omnia. Banco SQLite em /var/lib/mallway/db (isolado do Postgres da Omnia).
 [Unit]
-Description=Mallway API (FastAPI)
-After=network.target postgresql.service
+Description=Por Aqui API (FastAPI)
+After=network.target
 
 [Service]
 Type=simple
@@ -11,12 +12,14 @@ Group=mallway
 WorkingDirectory=/opt/mallway/server
 EnvironmentFile=/etc/mallway/mallway.env
 ExecStart=/opt/mallway/server/.venv/bin/uvicorn app.main:get_app --factory \
-    --host 127.0.0.1 --port 8000 --workers 1 \
+    --host 127.0.0.1 --port 8091 --workers 1 \
     --proxy-headers --forwarded-allow-ips=127.0.0.1
 Restart=on-failure
 RestartSec=3
+# Teto de memória: se algo der errado aqui, não aperta os serviços da Omnia no mesmo servidor
+MemoryMax=400M
 
-# Endurecimento: o serviço só escreve na pasta pública de mapas
+# Endurecimento: o serviço só escreve na pasta de dados (mapas publicados, plantas e banco)
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
