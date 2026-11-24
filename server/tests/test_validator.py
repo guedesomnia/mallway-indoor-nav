@@ -247,3 +247,15 @@ def test_resolve_door_node_snap_threshold():
     u["door"] = {"x": 200, "y": 100 + 41}  # além do raio de 40px do nó (e sem outro nó mais perto)
     u["door"] = {"x": 340, "y": 20}
     assert resolve_door_node(m, u)[0] is None
+
+
+def test_edge_crossing_store_is_warned():
+    m = good_map()
+    assert "EDGE_CROSSES_UNIT" not in codes(validate_map(m), "warnings")
+    # loja desenhada em cima do corredor c1 → c2 (y=150): a rota passaria por dentro dela
+    m["units"].append({"id": "u-cruza", "floorId": "f1", "name": "Loja no meio", "category": "food",
+                       "polygon": [{"x": 120, "y": 130}, {"x": 170, "y": 130}, {"x": 170, "y": 170}, {"x": 120, "y": 170}],
+                       "door": {"x": 300, "y": 80}})
+    r = validate_map(m)
+    assert "EDGE_CROSSES_UNIT" in codes(r, "warnings")
+    assert r["stats"]["edgesCrossingUnits"] >= 1

@@ -19,1091 +19,2858 @@
     ],
     "units": [
       {
-        "id": "unit-outback-bangu",
-        "floorId": "floor-terreo",
-        "name": "Outback Steakhouse",
-        "code": "Loja 110",
+        "bgColor": "#8B1A1A",
         "category": "food",
+        "code": "Loja 110",
         "color": "#8B1A1A",
-        "polygon": [
-          {
-            "x": 35,
-            "y": 260
-          },
-          {
-            "x": 145,
-            "y": 260
-          },
-          {
-            "x": 145,
-            "y": 335
-          },
-          {
-            "x": 35,
-            "y": 335
-          }
-        ],
-        "door": {
-          "x": 155,
-          "y": 300
-        },
         "courierPickup": {
           "isRestricted": true,
-          "windowName": "Balcão Lateral - Exclusivo Motoboy",
-          "notes": "Acesso pelo corredor lateral, interfone na porta dos fundos"
+          "notes": "Acesso pelo corredor lateral, interfone na porta dos fundos",
+          "windowName": "Balcão Lateral - Exclusivo Motoboy"
         },
-        "logo": "🥩",
-        "bgColor": "#8B1A1A",
-        "logoColor": "#ffffff",
-        "sector": "Ala Açudes",
+        "description": "Steaks nobres, costela ao barbecue e porções",
         "distance": 240,
-        "description": "Steaks nobres, costela ao barbecue e porções"
-      },
-      {
-        "id": "unit-praca-alimentacao-1",
+        "door": {
+          "x": 64,
+          "y": 268
+        },
+        "doorNodeId": "c-mwuzjhkv-69",
         "floorId": "floor-terreo",
-        "name": "Praça de Alimentação (Açudes)",
-        "code": "Praça 1",
-        "category": "food",
-        "color": "#f59e0b",
+        "id": "unit-outback-bangu",
+        "logo": "🥩",
+        "logoColor": "#ffffff",
+        "name": "Outback Steakhouse",
         "polygon": [
           {
-            "x": 45,
-            "y": 470
+            "x": 37,
+            "y": 268
           },
           {
-            "x": 150,
-            "y": 470
+            "x": 100,
+            "y": 268
           },
           {
-            "x": 150,
-            "y": 565
+            "x": 101,
+            "y": 289
           },
           {
-            "x": 45,
-            "y": 565
+            "x": 133,
+            "y": 289
+          },
+          {
+            "x": 142,
+            "y": 298
+          },
+          {
+            "x": 142,
+            "y": 380
+          },
+          {
+            "x": 97,
+            "y": 380
+          },
+          {
+            "x": 95,
+            "y": 340
+          },
+          {
+            "x": 37,
+            "y": 340
           }
         ],
-        "door": {
-          "x": 155,
-          "y": 520
-        },
+        "sector": "Ala Açudes"
+      },
+      {
+        "bgColor": "#d97706",
+        "category": "food",
+        "code": "Praça 1",
+        "color": "#f59e0b",
         "courierPickup": {
           "isRestricted": false,
-          "windowName": "Ponto Central de Retirada Delivery",
-          "notes": "Quiosques e fast foods (McDonalds, BK, Spoleto)"
+          "notes": "Quiosques e fast foods (McDonalds, BK, Spoleto)",
+          "windowName": "Ponto Central de Retirada Delivery"
         },
-        "logo": "🍔",
-        "bgColor": "#d97706",
-        "logoColor": "#ffffff",
-        "sector": "Ala Açudes",
+        "description": "Polo de fast-foods e refeições rápidas",
         "distance": 180,
-        "description": "Polo de fast-foods e refeições rápidas"
-      },
-      {
-        "id": "unit-praca-alimentacao-2",
+        "door": {
+          "x": 142,
+          "y": 383
+        },
+        "doorNodeId": "c-mwuzk5ch-0",
         "floorId": "floor-terreo",
-        "name": "Praça de Alimentação Central",
-        "code": "Praça 2",
-        "category": "food",
-        "color": "#ea580c",
+        "id": "unit-praca-alimentacao-1",
+        "logo": "🍔",
+        "logoColor": "#ffffff",
+        "name": "Praça de Alimentação (Açudes)",
         "polygon": [
           {
-            "x": 580,
-            "y": 600
+            "x": 45,
+            "y": 343
           },
           {
-            "x": 685,
-            "y": 600
+            "x": 94,
+            "y": 343
           },
           {
-            "x": 685,
-            "y": 790
+            "x": 95,
+            "y": 383
           },
           {
-            "x": 580,
-            "y": 790
+            "x": 142,
+            "y": 383
+          },
+          {
+            "x": 142,
+            "y": 421
+          },
+          {
+            "x": 120,
+            "y": 422
+          },
+          {
+            "x": 120,
+            "y": 494
+          },
+          {
+            "x": 67,
+            "y": 495
+          },
+          {
+            "x": 59,
+            "y": 498
+          },
+          {
+            "x": 59,
+            "y": 505
+          },
+          {
+            "x": 45,
+            "y": 505
           }
         ],
-        "door": {
-          "x": 565,
-          "y": 680
-        },
-        "courierPickup": {
-          "isRestricted": true,
-          "windowName": "Balcão Integrado iFood / Rappi",
-          "notes": "Área com mesas de apoio e tomadas para entregadores"
-        },
-        "logo": "🍕",
+        "sector": "Ala Açudes"
+      },
+      {
         "bgColor": "#ea580c",
-        "logoColor": "#ffffff",
-        "sector": "Pátio Central",
-        "distance": 190,
-        "description": "Restaurantes, pizzarias e cafeterias"
-      },
-      {
-        "id": "unit-bar-do-adao",
-        "floorId": "floor-terreo",
-        "name": "Bar do Adão",
-        "code": "Loja 102",
         "category": "food",
-        "color": "#b45309",
-        "polygon": [
-          {
-            "x": 515,
-            "y": 915
-          },
-          {
-            "x": 605,
-            "y": 915
-          },
-          {
-            "x": 605,
-            "y": 955
-          },
-          {
-            "x": 515,
-            "y": 955
-          }
-        ],
-        "door": {
-          "x": 560,
-          "y": 905
-        },
+        "code": "Praça 2",
+        "color": "#ea580c",
         "courierPickup": {
           "isRestricted": true,
-          "windowName": "Balcão de Pastéis To-Go",
-          "notes": "Próximo à entrada da Rua da Feira"
+          "notes": "Área com mesas de apoio e tomadas para entregadores",
+          "windowName": "Balcão Integrado iFood / Rappi"
         },
-        "logo": "🥟",
-        "bgColor": "#b45309",
-        "logoColor": "#ffffff",
-        "sector": "Entrada Rua da Feira",
-        "distance": 60,
-        "description": "Pastéis premiados, petiscos e refeições"
-      },
-      {
-        "id": "unit-gigante-nordestino",
-        "floorId": "floor-terreo",
-        "name": "Gigante Nordestino",
-        "code": "Loja 105",
-        "category": "food",
-        "color": "#9a3412",
-        "polygon": [
-          {
-            "x": 175,
-            "y": 680
-          },
-          {
-            "x": 235,
-            "y": 680
-          },
-          {
-            "x": 235,
-            "y": 760
-          },
-          {
-            "x": 175,
-            "y": 760
-          }
-        ],
+        "description": "Restaurantes, pizzarias e cafeterias",
+        "distance": 190,
         "door": {
-          "x": 245,
+          "x": 603,
           "y": 720
         },
+        "doorNodeId": "c-mwuzjhkl-20",
+        "floorId": "floor-terreo",
+        "id": "unit-praca-alimentacao-2",
+        "logo": "🍕",
+        "logoColor": "#ffffff",
+        "name": "Praça de Alimentação Central",
+        "polygon": [
+          {
+            "x": 554,
+            "y": 616
+          },
+          {
+            "x": 648,
+            "y": 616
+          },
+          {
+            "x": 648,
+            "y": 720
+          },
+          {
+            "x": 577,
+            "y": 720
+          },
+          {
+            "x": 577,
+            "y": 693
+          },
+          {
+            "x": 554,
+            "y": 692
+          }
+        ],
+        "sector": "Pátio Central"
+      },
+      {
+        "bgColor": "#b45309",
+        "category": "food",
+        "code": "Loja 102",
+        "color": "#b45309",
+        "courierPickup": {
+          "isRestricted": true,
+          "notes": "Próximo à entrada da Rua da Feira",
+          "windowName": "Balcão de Pastéis To-Go"
+        },
+        "description": "Pastéis premiados, petiscos e refeições",
+        "distance": 60,
+        "door": {
+          "x": 575,
+          "y": 930
+        },
+        "doorNodeId": "c-mwuzjhkl-2o",
+        "floorId": "floor-terreo",
+        "id": "unit-bar-do-adao",
+        "logo": "🥟",
+        "logoColor": "#ffffff",
+        "name": "Bar do Adão",
+        "polygon": [
+          {
+            "x": 553,
+            "y": 930
+          },
+          {
+            "x": 575,
+            "y": 930
+          },
+          {
+            "x": 575,
+            "y": 975
+          },
+          {
+            "x": 488,
+            "y": 975
+          },
+          {
+            "x": 488,
+            "y": 956
+          },
+          {
+            "x": 491,
+            "y": 955
+          },
+          {
+            "x": 491,
+            "y": 948
+          },
+          {
+            "x": 535,
+            "y": 948
+          }
+        ],
+        "sector": "Entrada Rua da Feira"
+      },
+      {
+        "bgColor": "#9a3412",
+        "category": "food",
+        "code": "Loja 105",
+        "color": "#9a3412",
         "courierPickup": {
           "isRestricted": false,
           "windowName": "Guichê Lateral"
         },
-        "logo": "🍖",
-        "bgColor": "#9a3412",
-        "logoColor": "#ffffff",
-        "sector": "Ala Açudes",
+        "description": "Culinária tradicional nordestina e carnes",
         "distance": 210,
-        "description": "Culinária tradicional nordestina e carnes"
-      },
-      {
-        "id": "unit-americanas-bangu",
+        "door": {
+          "x": 167,
+          "y": 696
+        },
+        "doorNodeId": "c-mwuzjhlf-6f",
         "floorId": "floor-terreo",
-        "name": "Lojas Americanas",
-        "code": "Âncora 1",
-        "category": "apparel",
-        "color": "#dc2626",
+        "id": "unit-gigante-nordestino",
+        "logo": "🍖",
+        "logoColor": "#ffffff",
+        "name": "Gigante Nordestino",
         "polygon": [
           {
-            "x": 220,
-            "y": 260
+            "x": 167,
+            "y": 696
           },
           {
-            "x": 405,
-            "y": 260
+            "x": 219,
+            "y": 696
           },
           {
-            "x": 405,
-            "y": 370
+            "x": 219,
+            "y": 777
           },
           {
-            "x": 220,
-            "y": 370
+            "x": 167,
+            "y": 776
           }
         ],
-        "door": {
-          "x": 310,
-          "y": 385
-        },
+        "sector": "Ala Açudes"
+      },
+      {
+        "bgColor": "#dc2626",
+        "category": "apparel",
+        "code": "Âncora 1",
+        "color": "#dc2626",
         "courierPickup": {
           "isRestricted": true,
-          "windowName": "Balcão Pegue na Loja",
-          "notes": "Retiradas de e-commerce e conveniência"
+          "notes": "Retiradas de e-commerce e conveniência",
+          "windowName": "Balcão Pegue na Loja"
         },
-        "logo": "🛍️",
-        "bgColor": "#dc2626",
-        "logoColor": "#ffffff",
-        "sector": "Norte",
+        "description": "Variedades, bomboniere e eletrônicos",
         "distance": 260,
-        "description": "Variedades, bomboniere e eletrônicos"
-      },
-      {
-        "id": "unit-casas-bahia",
-        "floorId": "floor-terreo",
-        "name": "Casas Bahia",
-        "code": "Âncora 2",
-        "category": "service",
-        "color": "#2563eb",
-        "polygon": [
-          {
-            "x": 570,
-            "y": 260
-          },
-          {
-            "x": 825,
-            "y": 260
-          },
-          {
-            "x": 825,
-            "y": 415
-          },
-          {
-            "x": 570,
-            "y": 415
-          }
-        ],
         "door": {
-          "x": 570,
-          "y": 360
+          "x": 208,
+          "y": 268
         },
-        "logo": "📺",
-        "bgColor": "#2563eb",
+        "doorNodeId": "c-mwuzjhlo-6i",
+        "floorId": "floor-terreo",
+        "id": "unit-americanas-bangu",
+        "logo": "🛍️",
         "logoColor": "#ffffff",
-        "sector": "Norte",
-        "distance": 280,
-        "description": "Eletrodomésticos, móveis e tecnologia"
-      },
-      {
-        "id": "unit-cinesystem",
-        "floorId": "floor-terreo",
-        "name": "Cinesystem Cinemas",
-        "code": "Lazer",
-        "category": "entertainment",
-        "color": "#7c3aed",
+        "name": "Lojas Americanas",
         "polygon": [
           {
-            "x": 435,
-            "y": 400
+            "x": 208,
+            "y": 268
           },
           {
-            "x": 550,
-            "y": 400
+            "x": 383,
+            "y": 268
           },
           {
-            "x": 550,
-            "y": 585
+            "x": 383,
+            "y": 309
           },
           {
-            "x": 435,
-            "y": 585
+            "x": 363,
+            "y": 310
+          },
+          {
+            "x": 363,
+            "y": 356
+          },
+          {
+            "x": 346,
+            "y": 357
+          },
+          {
+            "x": 346,
+            "y": 375
+          },
+          {
+            "x": 297,
+            "y": 375
+          },
+          {
+            "x": 296,
+            "y": 356
+          },
+          {
+            "x": 209,
+            "y": 356
           }
         ],
+        "sector": "Norte"
+      },
+      {
+        "bgColor": "#2563eb",
+        "category": "electronics",
+        "code": "Âncora 2",
+        "color": "#2563eb",
+        "description": "Eletrodomésticos, móveis e tecnologia",
+        "distance": 280,
         "door": {
-          "x": 430,
-          "y": 480
+          "x": 586,
+          "y": 267
         },
+        "doorNodeId": "node-ent-prof",
+        "floorId": "floor-terreo",
+        "id": "unit-casas-bahia",
+        "logo": "📺",
+        "logoColor": "#ffffff",
+        "name": "Casas Bahia",
+        "polygon": [
+          {
+            "x": 577,
+            "y": 267
+          },
+          {
+            "x": 699,
+            "y": 267
+          },
+          {
+            "x": 700,
+            "y": 311
+          },
+          {
+            "x": 784,
+            "y": 311
+          },
+          {
+            "x": 784,
+            "y": 398
+          },
+          {
+            "x": 700,
+            "y": 398
+          },
+          {
+            "x": 699,
+            "y": 356
+          },
+          {
+            "x": 579,
+            "y": 356
+          },
+          {
+            "x": 577,
+            "y": 342
+          },
+          {
+            "x": 542,
+            "y": 342
+          },
+          {
+            "x": 542,
+            "y": 291
+          },
+          {
+            "x": 575,
+            "y": 291
+          }
+        ],
+        "sector": "Norte"
+      },
+      {
+        "bgColor": "#7c3aed",
+        "category": "entertainment",
+        "code": "Lazer",
+        "color": "#7c3aed",
         "courierPickup": {
           "isRestricted": false,
           "windowName": "Bomboniere Cinema (Pipoca Delivery)"
         },
-        "logo": "🎬",
-        "bgColor": "#7c3aed",
-        "logoColor": "#ffffff",
-        "sector": "Centro",
+        "description": "Complexo de salas de cinema multiplex",
         "distance": 220,
-        "description": "Complexo de salas de cinema multiplex"
-      },
-      {
-        "id": "unit-rihappy",
+        "door": {
+          "x": 468,
+          "y": 454
+        },
+        "doorNodeId": "c-mwuzjhkl-v",
         "floorId": "floor-terreo",
-        "name": "Ri Happy Brinquedos",
-        "code": "Loja 120",
-        "category": "service",
-        "color": "#e11d48",
+        "id": "unit-cinesystem",
+        "logo": "🎬",
+        "logoColor": "#ffffff",
+        "name": "Cinesystem Cinemas",
         "polygon": [
           {
-            "x": 190,
-            "y": 400
+            "x": 429,
+            "y": 454
           },
           {
-            "x": 385,
-            "y": 400
+            "x": 493,
+            "y": 454
           },
           {
-            "x": 385,
-            "y": 560
+            "x": 493,
+            "y": 484
           },
           {
-            "x": 190,
-            "y": 560
+            "x": 510,
+            "y": 485
+          },
+          {
+            "x": 510,
+            "y": 532
+          },
+          {
+            "x": 493,
+            "y": 533
+          },
+          {
+            "x": 493,
+            "y": 555
+          },
+          {
+            "x": 429,
+            "y": 555
+          },
+          {
+            "x": 429,
+            "y": 496
+          },
+          {
+            "x": 439,
+            "y": 496
+          },
+          {
+            "x": 438,
+            "y": 487
+          },
+          {
+            "x": 429,
+            "y": 489
           }
         ],
-        "door": {
-          "x": 395,
-          "y": 480
-        },
-        "logo": "🧸",
+        "sector": "Centro"
+      },
+      {
         "bgColor": "#e11d48",
-        "logoColor": "#ffffff",
-        "sector": "Centro-Oeste",
+        "category": "kids",
+        "code": "Loja 120",
+        "color": "#e11d48",
+        "description": "Brinquedos infantis e presentes",
         "distance": 210,
-        "description": "Brinquedos infantis e presentes"
+        "door": {
+          "x": 355,
+          "y": 445
+        },
+        "doorNodeId": "c-mwuzjhkl-12",
+        "floorId": "floor-terreo",
+        "id": "unit-rihappy",
+        "logo": "🧸",
+        "logoColor": "#ffffff",
+        "name": "Ri Happy Brinquedos",
+        "polygon": [
+          {
+            "x": 307,
+            "y": 445
+          },
+          {
+            "x": 364,
+            "y": 445
+          },
+          {
+            "x": 364,
+            "y": 534
+          },
+          {
+            "x": 326,
+            "y": 532
+          },
+          {
+            "x": 299,
+            "y": 505
+          },
+          {
+            "x": 299,
+            "y": 482
+          },
+          {
+            "x": 307,
+            "y": 478
+          }
+        ],
+        "sector": "Centro-Oeste"
       },
       {
-        "id": "unit-cea-bangu",
-        "floorId": "floor-terreo",
-        "name": "C&A Modas",
+        "bgColor": "#0284c7",
+        "category": "apparel",
         "code": "Âncora 3",
-        "category": "apparel",
         "color": "#0284c7",
-        "polygon": [
-          {
-            "x": 260,
-            "y": 565
-          },
-          {
-            "x": 400,
-            "y": 565
-          },
-          {
-            "x": 400,
-            "y": 780
-          },
-          {
-            "x": 260,
-            "y": 780
-          }
-        ],
-        "door": {
-          "x": 410,
-          "y": 680
-        },
-        "logo": "👗",
-        "bgColor": "#0284c7",
-        "logoColor": "#ffffff",
-        "sector": "Sul",
+        "description": "Moda e vestuário",
         "distance": 190,
-        "description": "Moda e vestuário"
-      },
-      {
-        "id": "unit-o-amigao",
+        "door": {
+          "x": 247,
+          "y": 802
+        },
+        "doorNodeId": "c-mwuzjhmc-6l",
         "floorId": "floor-terreo",
-        "name": "O Amigão",
-        "code": "Loja 130",
-        "category": "service",
-        "color": "#059669",
+        "id": "unit-cea-bangu",
+        "logo": "👗",
+        "logoColor": "#ffffff",
+        "name": "C&A Modas",
         "polygon": [
           {
-            "x": 265,
-            "y": 790
+            "x": 339,
+            "y": 612
           },
           {
-            "x": 400,
-            "y": 790
+            "x": 383,
+            "y": 655
           },
           {
-            "x": 400,
-            "y": 910
+            "x": 370,
+            "y": 669
           },
           {
-            "x": 265,
-            "y": 910
+            "x": 370,
+            "y": 802
+          },
+          {
+            "x": 247,
+            "y": 802
+          },
+          {
+            "x": 246,
+            "y": 655
+          },
+          {
+            "x": 297,
+            "y": 655
           }
         ],
-        "door": {
-          "x": 410,
-          "y": 850
-        },
-        "logo": "🏠",
+        "sector": "Sul"
+      },
+      {
         "bgColor": "#059669",
-        "logoColor": "#ffffff",
-        "sector": "Sul",
-        "distance": 120,
-        "description": "Utilidades domésticas e decoração"
-      },
-      {
-        "id": "unit-riachuelo-bangu",
-        "floorId": "floor-terreo",
-        "name": "Riachuelo",
-        "code": "Âncora 4",
-        "category": "apparel",
-        "color": "#18181b",
-        "polygon": [
-          {
-            "x": 725,
-            "y": 415
-          },
-          {
-            "x": 835,
-            "y": 415
-          },
-          {
-            "x": 835,
-            "y": 645
-          },
-          {
-            "x": 725,
-            "y": 645
-          }
-        ],
-        "door": {
-          "x": 715,
-          "y": 530
-        },
-        "logo": "👔",
-        "bgColor": "#18181b",
-        "logoColor": "#ffffff",
-        "sector": "Leste",
-        "distance": 250,
-        "description": "Moda casual, praia e calçados"
-      },
-      {
-        "id": "unit-marisa-bangu",
-        "floorId": "floor-terreo",
-        "name": "Marisa",
-        "code": "Loja 140",
-        "category": "apparel",
-        "color": "#be185d",
-        "polygon": [
-          {
-            "x": 725,
-            "y": 710
-          },
-          {
-            "x": 835,
-            "y": 710
-          },
-          {
-            "x": 835,
-            "y": 840
-          },
-          {
-            "x": 725,
-            "y": 840
-          }
-        ],
-        "door": {
-          "x": 715,
-          "y": 760
-        },
-        "logo": "👠",
-        "bgColor": "#be185d",
-        "logoColor": "#ffffff",
-        "sector": "Leste",
-        "distance": 180,
-        "description": "Moda feminina e acessórios"
-      },
-      {
-        "id": "unit-centauro-bangu",
-        "floorId": "floor-terreo",
-        "name": "Centauro Esportes",
-        "code": "Loja 115",
-        "category": "apparel",
-        "color": "#dc2626",
-        "polygon": [
-          {
-            "x": 440,
-            "y": 760
-          },
-          {
-            "x": 550,
-            "y": 760
-          },
-          {
-            "x": 550,
-            "y": 890
-          },
-          {
-            "x": 440,
-            "y": 890
-          }
-        ],
-        "door": {
-          "x": 430,
-          "y": 820
-        },
-        "logo": "⚽",
-        "bgColor": "#dc2626",
-        "logoColor": "#ffffff",
-        "sector": "Centro-Sul",
-        "distance": 140,
-        "description": "Artigos esportivos, tênis e camisas"
-      },
-      {
-        "id": "unit-di-santini",
-        "floorId": "floor-terreo",
-        "name": "Di Santini Calçados",
-        "code": "Loja 118",
-        "category": "apparel",
-        "color": "#d97706",
-        "polygon": [
-          {
-            "x": 440,
-            "y": 605
-          },
-          {
-            "x": 550,
-            "y": 605
-          },
-          {
-            "x": 550,
-            "y": 750
-          },
-          {
-            "x": 440,
-            "y": 750
-          }
-        ],
-        "door": {
-          "x": 430,
-          "y": 680
-        },
-        "logo": "👟",
-        "bgColor": "#d97706",
-        "logoColor": "#ffffff",
-        "sector": "Centro",
-        "distance": 170,
-        "description": "Calçados e bolsas"
-      },
-      {
-        "id": "unit-kalunga-bangu",
-        "floorId": "floor-terreo",
-        "name": "Kalunga",
-        "code": "Loja 150",
         "category": "service",
-        "color": "#0284c7",
+        "code": "Loja 130",
+        "color": "#059669",
+        "description": "Utilidades domésticas e decoração",
+        "distance": 120,
+        "door": {
+          "x": 381,
+          "y": 873
+        },
+        "doorNodeId": "c-mwuzjhmi-6o",
+        "floorId": "floor-terreo",
+        "id": "unit-o-amigao",
+        "logo": "🏠",
+        "logoColor": "#ffffff",
+        "name": "O Amigão",
         "polygon": [
           {
-            "x": 860,
-            "y": 305
+            "x": 255,
+            "y": 805
           },
           {
-            "x": 960,
-            "y": 305
+            "x": 370,
+            "y": 805
           },
           {
-            "x": 960,
-            "y": 420
+            "x": 370,
+            "y": 868
           },
           {
-            "x": 860,
-            "y": 420
+            "x": 381,
+            "y": 870
+          },
+          {
+            "x": 381,
+            "y": 927
+          },
+          {
+            "x": 380,
+            "y": 930
+          },
+          {
+            "x": 346,
+            "y": 932
+          },
+          {
+            "x": 346,
+            "y": 975
+          },
+          {
+            "x": 264,
+            "y": 975
+          },
+          {
+            "x": 264,
+            "y": 945
+          },
+          {
+            "x": 255,
+            "y": 943
           }
         ],
-        "door": {
-          "x": 850,
-          "y": 360
-        },
-        "logo": "📎",
-        "bgColor": "#0284c7",
-        "logoColor": "#ffffff",
-        "sector": "Ala Fonseca",
-        "distance": 310,
-        "description": "Papelaria, informática e material de escritório"
+        "sector": "Sul"
       },
       {
-        "id": "unit-theatro-bangu",
+        "bgColor": "#18181b",
+        "category": "apparel",
+        "code": "Âncora 4",
+        "color": "#18181b",
+        "description": "Moda casual, praia e calçados",
+        "distance": 250,
+        "door": {
+          "x": 691,
+          "y": 424
+        },
+        "doorNodeId": "c-mwuzjhms-6r",
         "floorId": "floor-terreo",
-        "name": "Theatro Bangu",
-        "code": "Cultura",
-        "category": "entertainment",
-        "color": "#4f46e5",
+        "id": "unit-riachuelo-bangu",
+        "logo": "👔",
+        "logoColor": "#ffffff",
+        "name": "Riachuelo",
         "polygon": [
           {
-            "x": 880,
-            "y": 490
+            "x": 691,
+            "y": 424
           },
           {
-            "x": 980,
-            "y": 490
+            "x": 790,
+            "y": 424
           },
           {
-            "x": 980,
-            "y": 675
+            "x": 790,
+            "y": 713
           },
           {
-            "x": 880,
-            "y": 675
+            "x": 754,
+            "y": 713
+          },
+          {
+            "x": 759,
+            "y": 708
+          },
+          {
+            "x": 760,
+            "y": 700
+          },
+          {
+            "x": 753,
+            "y": 690
+          },
+          {
+            "x": 748,
+            "y": 689
+          },
+          {
+            "x": 759,
+            "y": 682
+          },
+          {
+            "x": 760,
+            "y": 673
+          },
+          {
+            "x": 750,
+            "y": 662
+          },
+          {
+            "x": 739,
+            "y": 664
+          },
+          {
+            "x": 733,
+            "y": 674
+          },
+          {
+            "x": 726,
+            "y": 663
+          },
+          {
+            "x": 716,
+            "y": 662
+          },
+          {
+            "x": 708,
+            "y": 668
+          },
+          {
+            "x": 706,
+            "y": 679
+          },
+          {
+            "x": 691,
+            "y": 681
+          },
+          {
+            "x": 691,
+            "y": 663
+          },
+          {
+            "x": 712,
+            "y": 661
+          },
+          {
+            "x": 712,
+            "y": 498
+          },
+          {
+            "x": 691,
+            "y": 496
           }
         ],
+        "sector": "Leste"
+      },
+      {
+        "bgColor": "#be185d",
+        "category": "apparel",
+        "code": "Loja 140",
+        "color": "#be185d",
+        "description": "Moda feminina e acessórios",
+        "distance": 180,
         "door": {
-          "x": 870,
-          "y": 580
+          "x": 712,
+          "y": 790
         },
-        "logo": "🎭",
-        "bgColor": "#4f46e5",
+        "doorNodeId": "c-mwuzjhkl-25",
+        "floorId": "floor-terreo",
+        "id": "unit-marisa-bangu",
+        "logo": "👠",
         "logoColor": "#ffffff",
-        "sector": "Ala Fonseca",
+        "name": "Marisa",
+        "polygon": [
+          {
+            "x": 711,
+            "y": 716
+          },
+          {
+            "x": 790,
+            "y": 716
+          },
+          {
+            "x": 791,
+            "y": 817
+          },
+          {
+            "x": 712,
+            "y": 817
+          }
+        ],
+        "sector": "Leste"
+      },
+      {
+        "bgColor": "#dc2626",
+        "category": "sports",
+        "code": "Loja 115",
+        "color": "#dc2626",
+        "description": "Artigos esportivos, tênis e camisas",
+        "distance": 140,
+        "door": {
+          "x": 421,
+          "y": 795
+        },
+        "doorNodeId": "c-mwuzjhmz-6u",
+        "floorId": "floor-terreo",
+        "id": "unit-centauro-bangu",
+        "logo": "⚽",
+        "logoColor": "#ffffff",
+        "name": "Centauro Esportes",
+        "polygon": [
+          {
+            "x": 424,
+            "y": 783
+          },
+          {
+            "x": 499,
+            "y": 783
+          },
+          {
+            "x": 499,
+            "y": 887
+          },
+          {
+            "x": 452,
+            "y": 887
+          },
+          {
+            "x": 452,
+            "y": 825
+          },
+          {
+            "x": 421,
+            "y": 823
+          },
+          {
+            "x": 421,
+            "y": 795
+          },
+          {
+            "x": 424,
+            "y": 792
+          }
+        ],
+        "sector": "Centro-Sul"
+      },
+      {
+        "bgColor": "#d97706",
+        "category": "apparel",
+        "code": "Loja 118",
+        "color": "#d97706",
+        "description": "Calçados e bolsas",
+        "distance": 170,
+        "door": {
+          "x": 424,
+          "y": 750
+        },
+        "doorNodeId": "c-mwuzjhkl-1p",
+        "floorId": "floor-terreo",
+        "id": "unit-di-santini",
+        "logo": "👟",
+        "logoColor": "#ffffff",
+        "name": "Di Santini Calçados",
+        "polygon": [
+          {
+            "x": 452,
+            "y": 719
+          },
+          {
+            "x": 516,
+            "y": 719
+          },
+          {
+            "x": 516,
+            "y": 760
+          },
+          {
+            "x": 499,
+            "y": 761
+          },
+          {
+            "x": 499,
+            "y": 780
+          },
+          {
+            "x": 424,
+            "y": 780
+          },
+          {
+            "x": 424,
+            "y": 741
+          },
+          {
+            "x": 451,
+            "y": 741
+          }
+        ],
+        "sector": "Centro"
+      },
+      {
+        "bgColor": "#0284c7",
+        "category": "electronics",
+        "code": "Loja 150",
+        "color": "#0284c7",
+        "description": "Papelaria, informática e material de escritório",
+        "distance": 310,
+        "door": {
+          "x": 818,
+          "y": 426
+        },
+        "doorNodeId": "c-mwuzjhn9-6x",
+        "floorId": "floor-terreo",
+        "id": "unit-kalunga-bangu",
+        "logo": "📎",
+        "logoColor": "#ffffff",
+        "name": "Kalunga",
+        "polygon": [
+          {
+            "x": 818,
+            "y": 313
+          },
+          {
+            "x": 911,
+            "y": 313
+          },
+          {
+            "x": 911,
+            "y": 426
+          },
+          {
+            "x": 818,
+            "y": 426
+          }
+        ],
+        "sector": "Ala Fonseca"
+      },
+      {
+        "bgColor": "#4f46e5",
+        "category": "entertainment",
+        "code": "Cultura",
+        "color": "#4f46e5",
+        "description": "Espetáculos, teatro e shows",
         "distance": 280,
-        "description": "Espetáculos, teatro e shows"
+        "door": {
+          "x": 835,
+          "y": 504
+        },
+        "doorNodeId": "c-mwuzjhng-70",
+        "floorId": "floor-terreo",
+        "id": "unit-theatro-bangu",
+        "logo": "🎭",
+        "logoColor": "#ffffff",
+        "name": "Theatro Bangu",
+        "polygon": [
+          {
+            "x": 835,
+            "y": 504
+          },
+          {
+            "x": 948,
+            "y": 504
+          },
+          {
+            "x": 948,
+            "y": 688
+          },
+          {
+            "x": 835,
+            "y": 688
+          }
+        ],
+        "sector": "Ala Fonseca"
       }
     ],
     "nodes": [
       {
+        "floorId": "floor-terreo",
         "id": "node-ent-feira",
-        "floorId": "floor-terreo",
-        "x": 565,
-        "y": 970,
+        "label": "Entrada Rua da Feira (Ponto de Motoboys)",
         "type": "courier_parking",
-        "label": "Entrada Rua da Feira (Ponto de Motoboys)"
+        "x": 565,
+        "y": 970
       },
       {
+        "floorId": "floor-terreo",
         "id": "node-ent-estacionamento",
-        "floorId": "floor-terreo",
+        "label": "Entrada Estacionamento Superior (Ponto E)",
+        "type": "entrance",
         "x": 420,
-        "y": 240,
-        "type": "entrance",
-        "label": "Entrada Estacionamento Superior (Ponto E)"
+        "y": 240
       },
       {
+        "floorId": "floor-terreo",
         "id": "node-ent-acudes",
-        "floorId": "floor-terreo",
+        "label": "Entrada Rua dos Açudes",
+        "type": "entrance",
         "x": 25,
-        "y": 520,
-        "type": "entrance",
-        "label": "Entrada Rua dos Açudes"
+        "y": 520
       },
       {
+        "floorId": "floor-terreo",
         "id": "node-ent-fonseca",
-        "floorId": "floor-terreo",
-        "x": 975,
-        "y": 450,
+        "label": "Entrada Rua Fonseca",
         "type": "entrance",
-        "label": "Entrada Rua Fonseca"
+        "x": 940,
+        "y": 466
       },
       {
+        "floorId": "floor-terreo",
         "id": "node-ent-prof",
-        "floorId": "floor-terreo",
-        "x": 585,
-        "y": 270,
+        "label": "Acesso Centro Profissional",
         "type": "entrance",
-        "label": "Acesso Centro Profissional"
+        "x": 585,
+        "y": 270
       },
       {
-        "id": "node-c-sul-adao",
         "floorId": "floor-terreo",
+        "id": "c-mwuzjhkk-0",
+        "type": "corridor",
+        "x": 401,
+        "y": 260
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkk-1",
+        "type": "corridor",
+        "x": 517,
+        "y": 257
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkk-2",
+        "type": "corridor",
+        "x": 529,
+        "y": 269
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkk-3",
+        "type": "corridor",
+        "x": 237,
+        "y": 257
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkk-4",
+        "type": "corridor",
+        "x": 159,
+        "y": 271
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkk-5",
+        "type": "corridor",
+        "x": 557,
+        "y": 269
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-6",
+        "type": "corridor",
+        "x": 567,
+        "y": 257
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-7",
+        "type": "corridor",
+        "x": 705,
+        "y": 257
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-8",
+        "type": "corridor",
+        "x": 729,
+        "y": 281
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-9",
+        "type": "corridor",
+        "x": 803,
+        "y": 281
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-a",
+        "type": "corridor",
+        "x": 525,
+        "y": 393
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-b",
+        "type": "corridor",
+        "x": 166,
+        "y": 398
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-c",
+        "type": "corridor",
+        "x": 121,
+        "y": 267
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-d",
+        "type": "corridor",
+        "x": 111,
+        "y": 257
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-e",
+        "type": "corridor",
+        "x": 43,
+        "y": 257
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-f",
+        "type": "corridor",
+        "x": 33,
+        "y": 267
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-g",
+        "type": "corridor",
+        "x": 37,
+        "y": 579
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-h",
+        "type": "corridor",
+        "x": 99,
+        "y": 649
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-i",
+        "type": "corridor",
+        "x": 883,
+        "y": 279
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-j",
+        "type": "corridor",
+        "x": 913,
+        "y": 309
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-k",
+        "type": "corridor",
+        "x": 913,
+        "y": 431
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-l",
+        "type": "corridor",
+        "x": 879,
+        "y": 465
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-m",
+        "type": "corridor",
+        "x": 830,
+        "y": 466
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-n",
+        "type": "corridor",
+        "x": 802,
+        "y": 408
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-o",
+        "type": "corridor",
+        "x": 453,
+        "y": 361
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-p",
+        "type": "corridor",
+        "x": 452,
+        "y": 398
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-q",
+        "type": "corridor",
+        "x": 393,
+        "y": 395
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-r",
+        "type": "corridor",
+        "x": 541,
+        "y": 437
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-s",
+        "type": "corridor",
+        "x": 387,
+        "y": 439
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-t",
+        "type": "corridor",
+        "x": 163,
+        "y": 529
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-u",
+        "type": "corridor",
+        "x": 451,
+        "y": 437
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-v",
+        "type": "corridor",
+        "x": 469,
+        "y": 443
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-w",
+        "type": "corridor",
+        "x": 697,
+        "y": 411
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-x",
+        "type": "corridor",
+        "x": 666,
+        "y": 444
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-y",
+        "type": "corridor",
+        "x": 805,
+        "y": 441
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-z",
+        "type": "corridor",
+        "x": 539,
+        "y": 487
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-10",
+        "type": "corridor",
+        "x": 529,
+        "y": 501
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-11",
+        "type": "corridor",
+        "x": 537,
+        "y": 573
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-12",
+        "type": "corridor",
+        "x": 353,
+        "y": 439
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-13",
+        "type": "corridor",
+        "x": 387,
+        "y": 549
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-14",
+        "type": "corridor",
+        "x": 675,
+        "y": 463
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-15",
+        "type": "corridor",
+        "x": 665,
+        "y": 519
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-16",
+        "type": "corridor",
+        "x": 667,
+        "y": 621
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-17",
+        "type": "corridor",
+        "x": 813,
+        "y": 483
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-18",
+        "type": "corridor",
+        "x": 813,
+        "y": 711
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-19",
+        "type": "corridor",
+        "x": 855,
+        "y": 751
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1a",
+        "type": "corridor",
+        "x": 853,
+        "y": 923
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1b",
+        "type": "corridor",
+        "x": 751,
+        "y": 927
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1c",
+        "type": "corridor",
+        "x": 289,
+        "y": 529
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1d",
+        "type": "corridor",
+        "x": 331,
+        "y": 587
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1e",
+        "type": "corridor",
+        "x": 353,
+        "y": 603
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1f",
+        "type": "corridor",
+        "x": 396,
+        "y": 615
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1g",
+        "type": "corridor",
+        "x": 160,
+        "y": 592
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1h",
+        "type": "corridor",
+        "x": 355,
+        "y": 545
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1i",
+        "type": "corridor",
+        "x": 567,
+        "y": 571
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1j",
+        "type": "corridor",
+        "x": 528,
+        "y": 612
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1k",
+        "type": "corridor",
+        "x": 233,
+        "y": 597
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1l",
+        "type": "corridor",
+        "x": 231,
+        "y": 691
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1m",
+        "type": "corridor",
+        "x": 417,
+        "y": 611
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1n",
+        "type": "corridor",
+        "x": 539,
+        "y": 629
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1o",
+        "type": "corridor",
+        "x": 537,
+        "y": 679
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1p",
+        "type": "corridor",
+        "x": 409,
+        "y": 749
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1q",
+        "type": "corridor",
+        "x": 400,
+        "y": 886
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1r",
+        "type": "corridor",
+        "x": 703,
+        "y": 621
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1s",
+        "type": "corridor",
+        "x": 672,
+        "y": 732
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1t",
+        "type": "corridor",
+        "x": 101,
+        "y": 691
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1u",
+        "type": "corridor",
+        "x": 505,
+        "y": 679
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1v",
+        "type": "corridor",
+        "x": 536,
+        "y": 728
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1w",
+        "type": "corridor",
+        "x": 99,
+        "y": 925
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1x",
+        "type": "corridor",
+        "x": 157,
+        "y": 983
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1y",
+        "type": "corridor",
+        "x": 231,
+        "y": 983
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-1z",
+        "type": "corridor",
+        "x": 243,
+        "y": 971
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-20",
+        "type": "corridor",
+        "x": 603,
+        "y": 723
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-21",
+        "type": "corridor",
+        "x": 538,
+        "y": 840
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-22",
+        "type": "corridor",
+        "x": 665,
+        "y": 745
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-23",
+        "type": "corridor",
+        "x": 670,
+        "y": 836
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-24",
+        "type": "corridor",
+        "x": 701,
+        "y": 743
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-25",
+        "type": "corridor",
+        "x": 707,
+        "y": 791
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-26",
+        "type": "corridor",
+        "x": 541,
+        "y": 901
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-27",
+        "type": "corridor",
+        "x": 627,
+        "y": 859
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-28",
+        "type": "corridor",
+        "x": 627,
+        "y": 879
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-29",
+        "type": "corridor",
+        "x": 683,
+        "y": 935
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2a",
+        "type": "corridor",
+        "x": 375,
+        "y": 869
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2b",
+        "type": "corridor",
+        "x": 401,
+        "y": 917
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2c",
+        "type": "corridor",
+        "x": 415,
+        "y": 933
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2d",
+        "type": "corridor",
+        "x": 469,
+        "y": 939
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2e",
+        "type": "corridor",
+        "x": 529,
+        "y": 929
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2f",
+        "type": "corridor",
+        "x": 741,
+        "y": 935
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2g",
+        "type": "corridor",
+        "x": 661,
+        "y": 957
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2h",
+        "type": "corridor",
+        "x": 610,
+        "y": 958
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2i",
+        "type": "corridor",
+        "x": 469,
+        "y": 973
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2j",
+        "type": "corridor",
+        "x": 585,
+        "y": 983
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2k",
+        "type": "corridor",
+        "x": 479,
+        "y": 983
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2l",
+        "type": "corridor",
+        "x": 255,
+        "y": 983
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2m",
+        "type": "corridor",
+        "x": 459,
+        "y": 983
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2n",
+        "type": "corridor",
+        "x": 577,
+        "y": 901
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkl-2o",
+        "type": "corridor",
+        "x": 579,
+        "y": 927
+      },
+      {
+        "floorId": "floor-terreo",
+        "id": "c-mwuzjhkm-5s",
+        "type": "corridor",
         "x": 565,
-        "y": 905,
-        "type": "corridor",
-        "label": "Acesso Bar do Adão"
+        "y": 983
       },
       {
-        "id": "node-c-sul-bifurc",
         "floorId": "floor-terreo",
-        "x": 490,
-        "y": 905,
+        "id": "c-mwuzjhkn-5w",
         "type": "corridor",
-        "label": "Bifurcação Sul"
+        "x": 421,
+        "y": 259
       },
       {
-        "id": "node-c-sul-amigao",
         "floorId": "floor-terreo",
-        "x": 410,
-        "y": 905,
+        "id": "c-mwuzjhkn-60",
         "type": "corridor",
-        "label": "Corredor O Amigão"
+        "x": 36,
+        "y": 520
       },
       {
-        "id": "node-c-mid-amigao",
         "floorId": "floor-terreo",
-        "x": 410,
-        "y": 850,
+        "id": "c-mwuzjhkn-65",
         "type": "corridor",
-        "label": "Porta O Amigão"
+        "x": 585,
+        "y": 257
       },
       {
-        "id": "node-c-mid-centauro",
         "floorId": "floor-terreo",
-        "x": 410,
-        "y": 820,
+        "id": "c-mwuzjhkv-69",
         "type": "corridor",
-        "label": "Porta Centauro"
+        "x": 64,
+        "y": 257
       },
       {
-        "id": "node-c-mid-cea",
         "floorId": "floor-terreo",
-        "x": 410,
-        "y": 680,
+        "id": "c-mwuzjhkz-6c",
         "type": "corridor",
-        "label": "Porta C&A"
+        "x": 162,
+        "y": 557
       },
       {
-        "id": "node-c-mid-disantini",
         "floorId": "floor-terreo",
-        "x": 410,
-        "y": 605,
+        "id": "c-mwuzjhlf-6f",
         "type": "corridor",
-        "label": "Porta Di Santini"
+        "x": 167,
+        "y": 691
       },
       {
-        "id": "node-c-mid-rihappy",
         "floorId": "floor-terreo",
-        "x": 410,
-        "y": 480,
+        "id": "c-mwuzjhlo-6i",
         "type": "corridor",
-        "label": "Átrio Ri Happy / Sanitários"
+        "x": 207,
+        "y": 262
       },
       {
-        "id": "node-c-mid-norte",
         "floorId": "floor-terreo",
-        "x": 410,
-        "y": 385,
+        "id": "c-mwuzjhmc-6l",
         "type": "corridor",
-        "label": "Cruzamento Norte Americanas"
+        "x": 236,
+        "y": 802
       },
       {
-        "id": "node-c-east-praca2",
         "floorId": "floor-terreo",
-        "x": 565,
-        "y": 680,
+        "id": "c-mwuzjhmi-6o",
         "type": "corridor",
-        "label": "Praça de Alimentação 2"
+        "x": 381,
+        "y": 873
       },
       {
-        "id": "node-c-east-cinesystem",
         "floorId": "floor-terreo",
-        "x": 565,
-        "y": 480,
+        "id": "c-mwuzjhms-6r",
         "type": "corridor",
-        "label": "Átrio Cinesystem"
+        "x": 688,
+        "y": 421
       },
       {
-        "id": "node-c-east-bahia",
         "floorId": "floor-terreo",
-        "x": 565,
-        "y": 385,
+        "id": "c-mwuzjhmz-6u",
         "type": "corridor",
-        "label": "Cruzamento Casas Bahia"
+        "x": 406,
+        "y": 794
       },
       {
-        "id": "node-c-leste-marisa",
         "floorId": "floor-terreo",
-        "x": 715,
-        "y": 760,
+        "id": "c-mwuzjhn9-6x",
         "type": "corridor",
-        "label": "Porta Marisa"
+        "x": 804,
+        "y": 427
       },
       {
-        "id": "node-c-leste-riachuelo",
         "floorId": "floor-terreo",
-        "x": 715,
-        "y": 530,
+        "id": "c-mwuzjhng-70",
         "type": "corridor",
-        "label": "Porta Riachuelo"
+        "x": 813,
+        "y": 504
       },
       {
-        "id": "node-c-leste-kalunga",
         "floorId": "floor-terreo",
-        "x": 850,
-        "y": 360,
+        "id": "c-mwuzk5ch-0",
         "type": "corridor",
-        "label": "Acesso Kalunga"
-      },
-      {
-        "id": "node-c-leste-theatro",
-        "floorId": "floor-terreo",
-        "x": 870,
-        "y": 580,
-        "type": "corridor",
-        "label": "Acesso Theatro Bangu"
-      },
-      {
-        "id": "node-c-norte-ponto-frio",
-        "floorId": "floor-terreo",
-        "x": 490,
-        "y": 385,
-        "type": "corridor",
-        "label": "Porta Ponto Frio"
-      },
-      {
-        "id": "node-c-norte-americanas",
-        "floorId": "floor-terreo",
-        "x": 310,
-        "y": 385,
-        "type": "corridor",
-        "label": "Porta Americanas"
-      },
-      {
-        "id": "node-c-norte-outback",
-        "floorId": "floor-terreo",
         "x": 165,
-        "y": 385,
-        "type": "corridor",
-        "label": "Corredor Outback"
-      },
-      {
-        "id": "node-door-outback-bangu",
-        "floorId": "floor-terreo",
-        "x": 155,
-        "y": 300,
-        "type": "corridor",
-        "label": "Porta Outback Steakhouse"
-      },
-      {
-        "id": "node-c-west-praca1",
-        "floorId": "floor-terreo",
-        "x": 165,
-        "y": 520,
-        "type": "corridor",
-        "label": "Praça de Alimentação Açudes"
-      },
-      {
-        "id": "node-c-west-pulapark",
-        "floorId": "floor-terreo",
-        "x": 245,
-        "y": 630,
-        "type": "corridor",
-        "label": "Pula Park"
-      },
-      {
-        "id": "node-c-west-gigante",
-        "floorId": "floor-terreo",
-        "x": 245,
-        "y": 720,
-        "type": "corridor",
-        "label": "Gigante Nordestino"
+        "y": 382
       }
     ],
     "edges": [
       {
-        "id": "be-1",
+        "accessible": true,
+        "distance": 4.2,
         "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-2q",
+        "nodeA": "c-mwuzjhkk-1",
+        "nodeB": "c-mwuzjhkk-2"
+      },
+      {
+        "accessible": true,
+        "distance": 41,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-2r",
+        "nodeA": "c-mwuzjhkk-0",
+        "nodeB": "c-mwuzjhkk-3"
+      },
+      {
+        "accessible": true,
+        "distance": 7,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-2t",
+        "nodeA": "c-mwuzjhkk-2",
+        "nodeB": "c-mwuzjhkk-5"
+      },
+      {
+        "accessible": true,
+        "distance": 3.9,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-2u",
+        "nodeA": "c-mwuzjhkk-5",
+        "nodeB": "c-mwuzjhkl-6"
+      },
+      {
+        "accessible": true,
+        "distance": 8.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-2w",
+        "nodeA": "c-mwuzjhkl-7",
+        "nodeB": "c-mwuzjhkl-8"
+      },
+      {
+        "accessible": true,
+        "distance": 18.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-2x",
+        "nodeA": "c-mwuzjhkl-8",
+        "nodeB": "c-mwuzjhkl-9"
+      },
+      {
+        "accessible": true,
+        "distance": 31,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-2y",
+        "nodeA": "c-mwuzjhkk-2",
+        "nodeB": "c-mwuzjhkl-a"
+      },
+      {
+        "accessible": true,
+        "distance": 9.6,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-30",
+        "nodeA": "c-mwuzjhkk-4",
+        "nodeB": "c-mwuzjhkl-c"
+      },
+      {
+        "accessible": true,
+        "distance": 3.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-31",
+        "nodeA": "c-mwuzjhkl-c",
+        "nodeB": "c-mwuzjhkl-d"
+      },
+      {
+        "accessible": true,
+        "distance": 3.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-33",
+        "nodeA": "c-mwuzjhkl-e",
+        "nodeB": "c-mwuzjhkl-f"
+      },
+      {
+        "accessible": true,
+        "distance": 23.4,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-35",
+        "nodeA": "c-mwuzjhkl-g",
+        "nodeB": "c-mwuzjhkl-h"
+      },
+      {
+        "accessible": true,
+        "distance": 20,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-36",
+        "nodeA": "c-mwuzjhkl-9",
+        "nodeB": "c-mwuzjhkl-i"
+      },
+      {
+        "accessible": true,
+        "distance": 10.6,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-37",
+        "nodeA": "c-mwuzjhkl-i",
+        "nodeB": "c-mwuzjhkl-j"
+      },
+      {
+        "accessible": true,
+        "distance": 30.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-38",
+        "nodeA": "c-mwuzjhkl-j",
+        "nodeB": "c-mwuzjhkl-k"
+      },
+      {
+        "accessible": true,
+        "distance": 12,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-39",
+        "nodeA": "c-mwuzjhkl-k",
+        "nodeB": "c-mwuzjhkl-l"
+      },
+      {
+        "accessible": true,
+        "distance": 12.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3a",
+        "nodeA": "c-mwuzjhkl-l",
+        "nodeB": "c-mwuzjhkl-m"
+      },
+      {
+        "accessible": true,
+        "distance": 31.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3b",
+        "nodeA": "c-mwuzjhkl-9",
+        "nodeB": "c-mwuzjhkl-n"
+      },
+      {
+        "accessible": true,
+        "distance": 9.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3c",
+        "nodeA": "c-mwuzjhkl-o",
+        "nodeB": "c-mwuzjhkl-p"
+      },
+      {
+        "accessible": true,
+        "distance": 14.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3d",
+        "nodeA": "c-mwuzjhkl-q",
+        "nodeB": "c-mwuzjhkl-p"
+      },
+      {
+        "accessible": true,
+        "distance": 11.7,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3e",
+        "nodeA": "c-mwuzjhkl-a",
+        "nodeB": "c-mwuzjhkl-r"
+      },
+      {
+        "accessible": true,
+        "distance": 18.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3f",
+        "nodeA": "c-mwuzjhkl-a",
+        "nodeB": "c-mwuzjhkl-p"
+      },
+      {
+        "accessible": true,
+        "distance": 11.1,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3g",
+        "nodeA": "c-mwuzjhkl-q",
+        "nodeB": "c-mwuzjhkl-s"
+      },
+      {
+        "accessible": true,
+        "distance": 32.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3h",
+        "nodeA": "c-mwuzjhkl-b",
+        "nodeB": "c-mwuzjhkl-t"
+      },
+      {
+        "accessible": true,
+        "distance": 9.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3i",
+        "nodeA": "c-mwuzjhkl-p",
+        "nodeB": "c-mwuzjhkl-u"
+      },
+      {
+        "accessible": true,
+        "distance": 4.7,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3j",
+        "nodeA": "c-mwuzjhkl-u",
+        "nodeB": "c-mwuzjhkl-v"
+      },
+      {
+        "accessible": true,
+        "distance": 26.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3k",
+        "nodeA": "c-mwuzjhkl-n",
+        "nodeB": "c-mwuzjhkl-w"
+      },
+      {
+        "accessible": true,
+        "distance": 8.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3n",
+        "nodeA": "c-mwuzjhkl-y",
+        "nodeB": "c-mwuzjhkl-m"
+      },
+      {
+        "accessible": true,
+        "distance": 31.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3o",
+        "nodeA": "c-mwuzjhkl-r",
+        "nodeB": "c-mwuzjhkl-x"
+      },
+      {
+        "accessible": true,
+        "distance": 12.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3p",
+        "nodeA": "c-mwuzjhkl-r",
+        "nodeB": "c-mwuzjhkl-z"
+      },
+      {
+        "accessible": true,
+        "distance": 4.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3q",
+        "nodeA": "c-mwuzjhkl-z",
+        "nodeB": "c-mwuzjhkl-10"
+      },
+      {
+        "accessible": true,
+        "distance": 18.1,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3r",
+        "nodeA": "c-mwuzjhkl-10",
+        "nodeB": "c-mwuzjhkl-11"
+      },
+      {
+        "accessible": true,
+        "distance": 8.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3s",
+        "nodeA": "c-mwuzjhkl-12",
+        "nodeB": "c-mwuzjhkl-s"
+      },
+      {
+        "accessible": true,
+        "distance": 27.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3t",
+        "nodeA": "c-mwuzjhkl-s",
+        "nodeB": "c-mwuzjhkl-13"
+      },
+      {
+        "accessible": true,
+        "distance": 5.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3u",
+        "nodeA": "c-mwuzjhkl-x",
+        "nodeB": "c-mwuzjhkl-14"
+      },
+      {
+        "accessible": true,
+        "distance": 14.2,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3v",
+        "nodeA": "c-mwuzjhkl-14",
+        "nodeB": "c-mwuzjhkl-15"
+      },
+      {
+        "accessible": true,
+        "distance": 25.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3w",
+        "nodeA": "c-mwuzjhkl-15",
+        "nodeB": "c-mwuzjhkl-16"
+      },
+      {
+        "accessible": true,
+        "distance": 6,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3x",
+        "nodeA": "c-mwuzjhkl-m",
+        "nodeB": "c-mwuzjhkl-17"
+      },
+      {
+        "accessible": true,
+        "distance": 14.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-3z",
+        "nodeA": "c-mwuzjhkl-18",
+        "nodeB": "c-mwuzjhkl-19"
+      },
+      {
+        "accessible": true,
+        "distance": 43,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-40",
+        "nodeA": "c-mwuzjhkl-19",
+        "nodeB": "c-mwuzjhkl-1a"
+      },
+      {
+        "accessible": true,
+        "distance": 25.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-41",
+        "nodeA": "c-mwuzjhkl-1a",
+        "nodeB": "c-mwuzjhkl-1b"
+      },
+      {
+        "accessible": true,
+        "distance": 31.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-42",
+        "nodeA": "c-mwuzjhkl-t",
+        "nodeB": "c-mwuzjhkl-1c"
+      },
+      {
+        "accessible": true,
+        "distance": 17.9,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-43",
+        "nodeA": "c-mwuzjhkl-1c",
+        "nodeB": "c-mwuzjhkl-1d"
+      },
+      {
+        "accessible": true,
+        "distance": 6.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-44",
+        "nodeA": "c-mwuzjhkl-1d",
+        "nodeB": "c-mwuzjhkl-1e"
+      },
+      {
+        "accessible": true,
+        "distance": 11.2,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-45",
+        "nodeA": "c-mwuzjhkl-1e",
+        "nodeB": "c-mwuzjhkl-1f"
+      },
+      {
+        "accessible": true,
+        "distance": 8.1,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-47",
+        "nodeA": "c-mwuzjhkl-1h",
+        "nodeB": "c-mwuzjhkl-13"
+      },
+      {
+        "accessible": true,
+        "distance": 16.7,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-48",
+        "nodeA": "c-mwuzjhkl-13",
+        "nodeB": "c-mwuzjhkl-1f"
+      },
+      {
+        "accessible": true,
+        "distance": 7.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-49",
+        "nodeA": "c-mwuzjhkl-1i",
+        "nodeB": "c-mwuzjhkl-11"
+      },
+      {
+        "accessible": true,
+        "distance": 10,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4a",
+        "nodeA": "c-mwuzjhkl-11",
+        "nodeB": "c-mwuzjhkl-1j"
+      },
+      {
+        "accessible": true,
+        "distance": 20.9,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4b",
+        "nodeA": "c-mwuzjhkl-1g",
+        "nodeB": "c-mwuzjhkl-h"
+      },
+      {
+        "accessible": true,
+        "distance": 18.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4c",
+        "nodeA": "c-mwuzjhkl-1g",
+        "nodeB": "c-mwuzjhkl-1k"
+      },
+      {
+        "accessible": true,
+        "distance": 23.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4d",
+        "nodeA": "c-mwuzjhkl-1k",
+        "nodeB": "c-mwuzjhkl-1l"
+      },
+      {
+        "accessible": true,
+        "distance": 27.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4e",
+        "nodeA": "c-mwuzjhkl-1j",
+        "nodeB": "c-mwuzjhkl-1m"
+      },
+      {
+        "accessible": true,
+        "distance": 5.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4f",
+        "nodeA": "c-mwuzjhkl-1m",
+        "nodeB": "c-mwuzjhkl-1f"
+      },
+      {
+        "accessible": true,
+        "distance": 5.1,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4g",
+        "nodeA": "c-mwuzjhkl-1j",
+        "nodeB": "c-mwuzjhkl-1n"
+      },
+      {
+        "accessible": true,
+        "distance": 12.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4h",
+        "nodeA": "c-mwuzjhkl-1n",
+        "nodeB": "c-mwuzjhkl-1o"
+      },
+      {
+        "accessible": true,
+        "distance": 33.7,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4i",
+        "nodeA": "c-mwuzjhkl-1f",
+        "nodeB": "c-mwuzjhkl-1p"
+      },
+      {
+        "accessible": true,
+        "distance": 9,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4k",
+        "nodeA": "c-mwuzjhkl-16",
+        "nodeB": "c-mwuzjhkl-1r"
+      },
+      {
+        "accessible": true,
+        "distance": 27.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4l",
+        "nodeA": "c-mwuzjhkl-16",
+        "nodeB": "c-mwuzjhkl-1s"
+      },
+      {
+        "accessible": true,
+        "distance": 10.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4m",
+        "nodeA": "c-mwuzjhkl-h",
+        "nodeB": "c-mwuzjhkl-1t"
+      },
+      {
+        "accessible": true,
+        "distance": 8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4n",
+        "nodeA": "c-mwuzjhkl-1u",
+        "nodeB": "c-mwuzjhkl-1o"
+      },
+      {
+        "accessible": true,
+        "distance": 12.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4o",
+        "nodeA": "c-mwuzjhkl-1o",
+        "nodeB": "c-mwuzjhkl-1v"
+      },
+      {
+        "accessible": true,
+        "distance": 58.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4q",
+        "nodeA": "c-mwuzjhkl-1t",
+        "nodeB": "c-mwuzjhkl-1w"
+      },
+      {
+        "accessible": true,
+        "distance": 20.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4r",
+        "nodeA": "c-mwuzjhkl-1w",
+        "nodeB": "c-mwuzjhkl-1x"
+      },
+      {
+        "accessible": true,
+        "distance": 18.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4s",
+        "nodeA": "c-mwuzjhkl-1x",
+        "nodeB": "c-mwuzjhkl-1y"
+      },
+      {
+        "accessible": true,
+        "distance": 4.2,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4t",
+        "nodeA": "c-mwuzjhkl-1y",
+        "nodeB": "c-mwuzjhkl-1z"
+      },
+      {
+        "accessible": true,
+        "distance": 16.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4v",
+        "nodeA": "c-mwuzjhkl-20",
+        "nodeB": "c-mwuzjhkl-1v"
+      },
+      {
+        "accessible": true,
+        "distance": 28,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4w",
+        "nodeA": "c-mwuzjhkl-1v",
+        "nodeB": "c-mwuzjhkl-21"
+      },
+      {
+        "accessible": true,
+        "distance": 3.7,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4x",
+        "nodeA": "c-mwuzjhkl-1s",
+        "nodeB": "c-mwuzjhkl-22"
+      },
+      {
+        "accessible": true,
+        "distance": 22.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4y",
+        "nodeA": "c-mwuzjhkl-22",
+        "nodeB": "c-mwuzjhkl-23"
+      },
+      {
+        "accessible": true,
+        "distance": 7.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-4z",
+        "nodeA": "c-mwuzjhkl-1s",
+        "nodeB": "c-mwuzjhkl-24"
+      },
+      {
+        "accessible": true,
+        "distance": 12.1,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-50",
+        "nodeA": "c-mwuzjhkl-24",
+        "nodeB": "c-mwuzjhkl-25"
+      },
+      {
+        "accessible": true,
+        "distance": 15.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-51",
+        "nodeA": "c-mwuzjhkl-21",
+        "nodeB": "c-mwuzjhkl-26"
+      },
+      {
+        "accessible": true,
+        "distance": 33,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-52",
+        "nodeA": "c-mwuzjhkl-21",
+        "nodeB": "c-mwuzjhkl-23"
+      },
+      {
+        "accessible": true,
+        "distance": 30.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-53",
+        "nodeA": "c-mwuzjhkl-23",
+        "nodeB": "c-mwuzjhkl-1b"
+      },
+      {
+        "accessible": true,
+        "distance": 5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-54",
+        "nodeA": "c-mwuzjhkl-27",
+        "nodeB": "c-mwuzjhkl-28"
+      },
+      {
+        "accessible": true,
+        "distance": 19.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-55",
+        "nodeA": "c-mwuzjhkl-28",
+        "nodeB": "c-mwuzjhkl-29"
+      },
+      {
+        "accessible": true,
+        "distance": 7.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-57",
+        "nodeA": "c-mwuzjhkl-1q",
+        "nodeB": "c-mwuzjhkl-2b"
+      },
+      {
+        "accessible": true,
+        "distance": 5.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-58",
+        "nodeA": "c-mwuzjhkl-2b",
+        "nodeB": "c-mwuzjhkl-2c"
+      },
+      {
+        "accessible": true,
+        "distance": 13.6,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-59",
+        "nodeA": "c-mwuzjhkl-2c",
+        "nodeB": "c-mwuzjhkl-2d"
+      },
+      {
+        "accessible": true,
+        "distance": 7.6,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5a",
+        "nodeA": "c-mwuzjhkl-26",
+        "nodeB": "c-mwuzjhkl-2e"
+      },
+      {
+        "accessible": true,
+        "distance": 15.2,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5b",
+        "nodeA": "c-mwuzjhkl-2e",
+        "nodeB": "c-mwuzjhkl-2d"
+      },
+      {
+        "accessible": true,
+        "distance": 3.2,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5c",
+        "nodeA": "c-mwuzjhkl-1b",
+        "nodeB": "c-mwuzjhkl-2f"
+      },
+      {
+        "accessible": true,
+        "distance": 14.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5d",
+        "nodeA": "c-mwuzjhkl-2f",
+        "nodeB": "c-mwuzjhkl-29"
+      },
+      {
+        "accessible": true,
+        "distance": 7.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5e",
+        "nodeA": "c-mwuzjhkl-29",
+        "nodeB": "c-mwuzjhkl-2g"
+      },
+      {
+        "accessible": true,
+        "distance": 12.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5f",
+        "nodeA": "c-mwuzjhkl-2g",
+        "nodeB": "c-mwuzjhkl-2h"
+      },
+      {
+        "accessible": true,
+        "distance": 8.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5g",
+        "nodeA": "c-mwuzjhkl-2d",
+        "nodeB": "c-mwuzjhkl-2i"
+      },
+      {
+        "accessible": true,
+        "distance": 8.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5h",
+        "nodeA": "c-mwuzjhkl-2h",
+        "nodeB": "c-mwuzjhkl-2j"
+      },
+      {
+        "accessible": true,
+        "distance": 3.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5j",
+        "nodeA": "c-mwuzjhkl-2k",
+        "nodeB": "c-mwuzjhkl-2i"
+      },
+      {
+        "accessible": true,
+        "distance": 4.2,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5k",
+        "nodeA": "c-mwuzjhkl-1z",
+        "nodeB": "c-mwuzjhkl-2l"
+      },
+      {
+        "accessible": true,
+        "distance": 51,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5l",
+        "nodeA": "c-mwuzjhkl-2l",
+        "nodeB": "c-mwuzjhkl-2m"
+      },
+      {
+        "accessible": true,
+        "distance": 3.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5m",
+        "nodeA": "c-mwuzjhkl-2m",
+        "nodeB": "c-mwuzjhkl-2i"
+      },
+      {
+        "accessible": true,
+        "distance": 33.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5n",
+        "nodeA": "c-mwuzjhkk-0",
+        "nodeB": "c-mwuzjhkl-q"
+      },
+      {
+        "accessible": true,
+        "distance": 56.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5o",
+        "nodeA": "c-mwuzjhkl-q",
+        "nodeB": "c-mwuzjhkl-b"
+      },
+      {
+        "accessible": true,
+        "distance": 9,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5p",
+        "nodeA": "c-mwuzjhkl-26",
+        "nodeB": "c-mwuzjhkl-2n"
+      },
+      {
+        "accessible": true,
+        "distance": 6.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5q",
+        "nodeA": "c-mwuzjhkl-2n",
+        "nodeB": "c-mwuzjhkl-2o"
+      },
+      {
+        "accessible": true,
+        "distance": 11,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkl-5r",
+        "nodeA": "c-mwuzjhkl-2o",
+        "nodeB": "c-mwuzjhkl-2h"
+      },
+      {
+        "accessible": true,
+        "distance": 5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkm-5t",
+        "nodeA": "c-mwuzjhkl-2j",
+        "nodeB": "c-mwuzjhkm-5s"
+      },
+      {
+        "accessible": true,
+        "distance": 21.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkm-5u",
+        "nodeA": "c-mwuzjhkm-5s",
+        "nodeB": "c-mwuzjhkl-2k"
+      },
+      {
+        "accessible": true,
+        "distance": 3.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkm-5v",
         "nodeA": "node-ent-feira",
-        "nodeB": "node-c-sul-adao",
-        "distance": 65,
-        "courierOnly": false
+        "nodeB": "c-mwuzjhkm-5s"
       },
       {
-        "id": "be-2",
+        "accessible": true,
+        "distance": 5,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-sul-adao",
-        "nodeB": "node-c-sul-bifurc",
-        "distance": 75,
-        "courierOnly": false
+        "id": "e-mwuzjhkn-5x",
+        "nodeA": "c-mwuzjhkk-0",
+        "nodeB": "c-mwuzjhkn-5w"
       },
       {
-        "id": "be-3",
+        "accessible": true,
+        "distance": 24,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-sul-bifurc",
-        "nodeB": "node-c-sul-amigao",
-        "distance": 80,
-        "courierOnly": false
+        "id": "e-mwuzjhkn-5y",
+        "nodeA": "c-mwuzjhkn-5w",
+        "nodeB": "c-mwuzjhkk-1"
       },
       {
-        "id": "be-4",
+        "accessible": true,
+        "distance": 4.8,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-sul-adao",
-        "nodeB": "node-c-east-praca2",
-        "distance": 220,
-        "courierOnly": false
-      },
-      {
-        "id": "be-5",
-        "floorId": "floor-terreo",
-        "nodeA": "node-c-sul-amigao",
-        "nodeB": "node-c-mid-amigao",
-        "distance": 55
-      },
-      {
-        "id": "be-6",
-        "floorId": "floor-terreo",
-        "nodeA": "node-c-mid-amigao",
-        "nodeB": "node-c-mid-centauro",
-        "distance": 30
-      },
-      {
-        "id": "be-7",
-        "floorId": "floor-terreo",
-        "nodeA": "node-c-mid-centauro",
-        "nodeB": "node-c-mid-cea",
-        "distance": 140
-      },
-      {
-        "id": "be-8",
-        "floorId": "floor-terreo",
-        "nodeA": "node-c-mid-cea",
-        "nodeB": "node-c-mid-disantini",
-        "distance": 75
-      },
-      {
-        "id": "be-9",
-        "floorId": "floor-terreo",
-        "nodeA": "node-c-mid-disantini",
-        "nodeB": "node-c-mid-rihappy",
-        "distance": 125
-      },
-      {
-        "id": "be-10",
-        "floorId": "floor-terreo",
-        "nodeA": "node-c-mid-rihappy",
-        "nodeB": "node-c-mid-norte",
-        "distance": 95
-      },
-      {
-        "id": "be-11",
-        "floorId": "floor-terreo",
-        "nodeA": "node-c-mid-norte",
-        "nodeB": "node-c-norte-ponto-frio",
-        "distance": 80
-      },
-      {
-        "id": "be-12",
-        "floorId": "floor-terreo",
-        "nodeA": "node-c-norte-ponto-frio",
-        "nodeB": "node-c-east-bahia",
-        "distance": 75
-      },
-      {
-        "id": "be-13",
-        "floorId": "floor-terreo",
-        "nodeA": "node-c-mid-norte",
-        "nodeB": "node-c-norte-americanas",
-        "distance": 100
-      },
-      {
-        "id": "be-14",
-        "floorId": "floor-terreo",
-        "nodeA": "node-c-norte-americanas",
-        "nodeB": "node-c-norte-outback",
-        "distance": 145
-      },
-      {
-        "id": "be-15",
-        "floorId": "floor-terreo",
-        "nodeA": "node-c-norte-outback",
-        "nodeB": "node-door-outback-bangu",
-        "distance": 85
-      },
-      {
-        "id": "be-16",
-        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkn-5z",
         "nodeA": "node-ent-estacionamento",
-        "nodeB": "node-c-mid-norte",
-        "distance": 145
+        "nodeB": "c-mwuzjhkn-5w"
       },
       {
-        "id": "be-17",
+        "accessible": true,
+        "distance": 63.3,
         "floorId": "floor-terreo",
+        "id": "e-mwuzjhkn-61",
+        "nodeA": "c-mwuzjhkl-f",
+        "nodeB": "c-mwuzjhkn-60"
+      },
+      {
+        "accessible": true,
+        "distance": 14.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkn-62",
+        "nodeA": "c-mwuzjhkn-60",
+        "nodeB": "c-mwuzjhkl-g"
+      },
+      {
+        "accessible": true,
+        "distance": 2.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkn-63",
+        "nodeA": "node-ent-acudes",
+        "nodeB": "c-mwuzjhkn-60"
+      },
+      {
+        "accessible": true,
+        "distance": 11.1,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkn-64",
+        "nodeA": "node-ent-fonseca",
+        "nodeB": "c-mwuzjhkl-k"
+      },
+      {
+        "accessible": true,
+        "distance": 4.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkn-66",
+        "nodeA": "c-mwuzjhkl-6",
+        "nodeB": "c-mwuzjhkn-65"
+      },
+      {
+        "accessible": true,
+        "distance": 30,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkn-67",
+        "nodeA": "c-mwuzjhkn-65",
+        "nodeB": "c-mwuzjhkl-7"
+      },
+      {
+        "accessible": true,
+        "distance": 3.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhkn-68",
         "nodeA": "node-ent-prof",
-        "nodeB": "node-c-east-bahia",
-        "distance": 115
+        "nodeB": "c-mwuzjhkn-65"
       },
       {
-        "id": "be-18",
+        "accessible": true,
+        "distance": 11.8,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-east-bahia",
-        "nodeB": "node-c-east-cinesystem",
-        "distance": 95
+        "id": "e-mwuzjhkw-6a",
+        "nodeA": "c-mwuzjhkl-d",
+        "nodeB": "c-mwuzjhkv-69"
       },
       {
-        "id": "be-19",
+        "accessible": true,
+        "distance": 5.3,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-east-cinesystem",
-        "nodeB": "node-c-east-praca2",
-        "distance": 200
+        "id": "e-mwuzjhkw-6b",
+        "nodeA": "c-mwuzjhkv-69",
+        "nodeB": "c-mwuzjhkl-e"
       },
       {
-        "id": "be-20",
+        "accessible": true,
+        "distance": 7,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-mid-rihappy",
-        "nodeB": "node-c-east-cinesystem",
-        "distance": 155
+        "id": "e-mwuzjhkz-6d",
+        "nodeA": "c-mwuzjhkl-t",
+        "nodeB": "c-mwuzjhkz-6c"
       },
       {
-        "id": "be-21",
+        "accessible": true,
+        "distance": 8.8,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-east-bahia",
-        "nodeB": "node-c-leste-kalunga",
-        "distance": 285
+        "id": "e-mwuzjhkz-6e",
+        "nodeA": "c-mwuzjhkz-6c",
+        "nodeB": "c-mwuzjhkl-1g"
       },
       {
-        "id": "be-22",
+        "accessible": true,
+        "distance": 16.5,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-east-cinesystem",
-        "nodeB": "node-c-leste-riachuelo",
-        "distance": 150
+        "id": "e-mwuzjhlg-6g",
+        "nodeA": "c-mwuzjhkl-1t",
+        "nodeB": "c-mwuzjhlf-6f"
       },
       {
-        "id": "be-23",
+        "accessible": true,
+        "distance": 16,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-leste-riachuelo",
-        "nodeB": "node-ent-fonseca",
-        "distance": 260
+        "id": "e-mwuzjhlg-6h",
+        "nodeA": "c-mwuzjhlf-6f",
+        "nodeB": "c-mwuzjhkl-1l"
       },
       {
-        "id": "be-24",
+        "accessible": true,
+        "distance": 7.6,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-leste-riachuelo",
-        "nodeB": "node-c-leste-theatro",
-        "distance": 155
+        "id": "e-mwuzjhlo-6j",
+        "nodeA": "c-mwuzjhkk-3",
+        "nodeB": "c-mwuzjhlo-6i"
       },
       {
-        "id": "be-25",
+        "accessible": true,
+        "distance": 12.2,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-east-praca2",
-        "nodeB": "node-c-leste-marisa",
-        "distance": 150
+        "id": "e-mwuzjhlo-6k",
+        "nodeA": "c-mwuzjhlo-6i",
+        "nodeB": "c-mwuzjhkk-4"
       },
       {
-        "id": "be-26",
+        "accessible": true,
+        "distance": 27.8,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-norte-outback",
-        "nodeB": "node-c-west-praca1",
-        "distance": 135
+        "id": "e-mwuzjhmc-6m",
+        "nodeA": "c-mwuzjhkl-1l",
+        "nodeB": "c-mwuzjhmc-6l"
       },
       {
-        "id": "be-27",
+        "accessible": true,
+        "distance": 42.3,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-west-praca1",
-        "nodeB": "node-ent-acudes",
-        "distance": 140
+        "id": "e-mwuzjhmc-6n",
+        "nodeA": "c-mwuzjhmc-6l",
+        "nodeB": "c-mwuzjhkl-1z"
       },
       {
-        "id": "be-28",
+        "accessible": true,
+        "distance": 1.8,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-west-praca1",
-        "nodeB": "node-c-west-pulapark",
-        "distance": 110
+        "id": "e-mwuzjhmi-6p",
+        "nodeA": "c-mwuzjhkl-2a",
+        "nodeB": "c-mwuzjhmi-6o"
       },
       {
-        "id": "be-29",
+        "accessible": true,
+        "distance": 5.8,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-west-pulapark",
-        "nodeB": "node-c-west-gigante",
-        "distance": 90
+        "id": "e-mwuzjhmi-6q",
+        "nodeA": "c-mwuzjhmi-6o",
+        "nodeB": "c-mwuzjhkl-1q"
       },
       {
-        "id": "be-30",
+        "accessible": true,
+        "distance": 3.4,
         "floorId": "floor-terreo",
-        "nodeA": "node-c-west-gigante",
-        "nodeB": "node-c-mid-cea",
-        "distance": 165
+        "id": "e-mwuzjhms-6s",
+        "nodeA": "c-mwuzjhkl-w",
+        "nodeB": "c-mwuzjhms-6r"
+      },
+      {
+        "accessible": true,
+        "distance": 8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhms-6t",
+        "nodeA": "c-mwuzjhms-6r",
+        "nodeB": "c-mwuzjhkl-x"
+      },
+      {
+        "accessible": true,
+        "distance": 11.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhmz-6v",
+        "nodeA": "c-mwuzjhkl-1p",
+        "nodeB": "c-mwuzjhmz-6u"
+      },
+      {
+        "accessible": true,
+        "distance": 23,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhmz-6w",
+        "nodeA": "c-mwuzjhmz-6u",
+        "nodeB": "c-mwuzjhkl-1q"
+      },
+      {
+        "accessible": true,
+        "distance": 4.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhn9-6y",
+        "nodeA": "c-mwuzjhkl-n",
+        "nodeB": "c-mwuzjhn9-6x"
+      },
+      {
+        "accessible": true,
+        "distance": 3.5,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhn9-6z",
+        "nodeA": "c-mwuzjhn9-6x",
+        "nodeB": "c-mwuzjhkl-y"
+      },
+      {
+        "accessible": true,
+        "distance": 5.3,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhng-71",
+        "nodeA": "c-mwuzjhkl-17",
+        "nodeB": "c-mwuzjhng-70"
+      },
+      {
+        "accessible": true,
+        "distance": 51.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzjhng-72",
+        "nodeA": "c-mwuzjhng-70",
+        "nodeB": "c-mwuzjhkl-18"
+      },
+      {
+        "accessible": true,
+        "distance": 27.8,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzk5ch-1",
+        "nodeA": "c-mwuzjhkk-4",
+        "nodeB": "c-mwuzk5ch-0"
+      },
+      {
+        "accessible": true,
+        "distance": 4,
+        "floorId": "floor-terreo",
+        "id": "e-mwuzk5ch-2",
+        "nodeA": "c-mwuzk5ch-0",
+        "nodeB": "c-mwuzjhkl-b"
       }
     ],
     "verticalConnectors": []

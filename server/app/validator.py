@@ -297,6 +297,27 @@ def validate_map(
             if source == "explicit" and dist is not None and dist > 80:
                 c.warn("UNIT_DOOR_FAR", f"Porta de '{u.get('name', uid)}' está a {dist:.0f}px do nó ligado — confira", _ref("unit", uid))
 
+    # --- corredor atravessando loja: a rota desenhada passaria por dentro dela ---
+    crossings = 0
+    for eid, e in edges.items():
+        a, b = as_str(e.get("nodeA")), as_str(e.get("nodeB"))
+        if a not in valid_nodes or b not in valid_nodes or a == b:
+            continue
+        pa, pb = valid_nodes[a], valid_nodes[b]
+        for uid, u in units.items():
+            if u.get("floorId") != pa.get("floorId") or u.get("doorNodeId") in (a, b):
+                continue
+            poly = _polygon(u.get("polygon"))
+            if poly and _inside_length(pa, pb, poly) > 4:
+                crossings += 1
+                if crossings <= 20:
+                    c.warn(
+                        "EDGE_CROSSES_UNIT",
+                        f"Corredor '{eid}' passa por dentro de '{u.get('name', uid)}' — a rota vai cortar a loja; refaça pela planta",
+                        _ref("edge", eid),
+                    )
+    stats["edgesCrossingUnits"] = crossings
+
     for (fid, name), ids in names_by_floor.items():
         if len(ids) > 1 and name:
             c.warn("UNIT_DUPLICATE_NAME", f"{len(ids)} lojas chamadas '{name}' no mesmo piso (confunde a busca)", _ref("unit", ids[0]))
@@ -353,6 +374,44 @@ def validate_map(
 
     return _report(c, stats)
 
+
+
+def _polygon(raw: object) -> list[tuple[float, float]] | None:
+    if not isinstance(raw, list) or len(raw) < 3:
+        return None
+    pts = [(p["x"], p["y"]) for p in raw if isinstance(p, dict) and is_number(p.get("x")) and is_number(p.get("y"))]
+    return pts if len(pts) >= 3 else None
+
+
+def _point_in_polygon(x: float, y: float, poly: list[tuple[float, float]]) -> bool:
+    inside = False
+    j = len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def _inside_length(a: dict, b: dict, poly: list[tuple[float, float]], step: float = 2.0) -> float:
+    """Comprimento (px) do trecho a→b que fica dentro do polígono, amostrado a cada `step`; mesma regra do editor."""
+    ax, ay, bx, by = a["x"], a["y"], b["x"], b["y"]
+    length = math.hypot(bx - ax, by - ay)
+    xs = [p[0] for p in poly]
+    ys = [p[1] for p in poly]
+    if max(ax, bx) < min(xs) or min(ax, bx) > max(xs) or max(ay, by) < min(ys) or min(ay, by) > max(ys):
+        return 0.0
+    step = max(step, length / 400)  # no máximo ~400 amostras por trecho (mapas absurdos não travam a validação)
+    total = 0.0
+    s = step
+    while s < length - step:
+        t = s / length
+        if _point_in_polygon(ax + (bx - ax) * t, ay + (by - ay) * t, poly):
+            total += step
+        s += step
+    return total
 
 def _report(c: _Collector, stats: dict) -> dict:
     c.finish()

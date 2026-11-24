@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { BarChart3, Building2, Map as MapIcon, Pencil, Plus, Printer, QrCode, Search, Store, Trash2, X } from 'lucide-react';
 import type { BuildingMap, CategoryType, Point, StoreUnit, WayEdge, WayNode } from '../types/map';
 import { metersPerPixel, resolveUnitDoorNode } from '../utils/mapRules';
+import { applyTracedCorridors, connectUnitDoor, dominantColorNear, loadPlanPixels, outlineAt, traceCorridors, type Pixels } from '../utils/planTrace';
 import { CATEGORY_LABEL, Monograma } from '../ui/kit';
 import { InteractiveMapCanvas } from './InteractiveMapCanvas';
 import { MapStudioEditor, type EditorTool } from './MapStudioEditor';
@@ -70,7 +71,90 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ buildingMap, onUpdateMap
     [buildingMap],
   );
 
+  // ---------------------------------------------------------------- leitura automática da planta
+  const [auto, setAuto] = useState<{ status: string | null; busy: boolean; undo: BuildingMap | null; outlineUnitId: string | null }>({
+    status: null,
+    busy: false,
+    undo: null,
+    outlineUnitId: null,
+  });
+  const pixelsCache = useRef(new Map<string, Pixels>());
+  const pixelsFor = async () => {
+    const floor = buildingMap.floors.find((f) => f.id === activeFloorId);
+    if (!floor?.backgroundImage) throw new Error('Envie a planta deste piso primeiro.');
+    const key = `${floor.backgroundImage}|${floor.width}x${floor.height}`;
+    const hit = pixelsCache.current.get(key);
+    if (hit) return { floor, px: hit };
+    const px = await loadPlanPixels(floor.backgroundImage, floor.width, floor.height);
+    pixelsCache.current.set(key, px);
+    return { floor, px };
+  };
+
+  const runTrace = async (point: Point) => {
+    setAuto((a) => ({ ...a, busy: true, status: null }));
+    try {
+      const { floor, px } = await pixelsFor();
+      const color = dominantColorNear(px, point);
+      if (!color || Math.min(...color) > 240) {
+        setAuto((a) => ({ ...a, busy: false, status: 'Esse ponto parece ser loja (área branca). Toque no chão do corredor.' }));
+        return;
+      }
+      const graph = traceCorridors(px, color, { border: Math.round(Math.max(floor.width, floor.height) * 0.03) });
+      if (graph.edges.length < 2) {
+        setAuto((a) => ({ ...a, busy: false, status: 'Não encontrei corredores com essa cor. Toque numa parte mais larga do corredor.' }));
+        return;
+      }
+      const res = applyTracedCorridors(buildingMap, floor.id, graph);
+      setAuto({
+        busy: false,
+        undo: buildingMap,
+        outlineUnitId: null,
+        status:
+          `Corredores refeitos pela planta: ${res.corridorNodes} pontos e ${res.edges} trechos.` +
+          (res.unattached.length ? ` Ficaram sem ligação (ligue à mão): ${res.unattached.join(', ')}.` : ' Tudo ligado.'),
+      });
+      onUpdateMap(res.map);
+      setEditorTool('select');
+    } catch (err) {
+      setAuto((a) => ({ ...a, busy: false, status: err instanceof Error ? err.message : 'Falha ao ler a planta.' }));
+    }
+  };
+
+  const runOutline = async (point: Point) => {
+    setAuto((a) => ({ ...a, busy: true, status: null }));
+    try {
+      const { px } = await pixelsFor();
+      const poly = outlineAt(px, point);
+      if (!poly) {
+        setAuto((a) => ({ ...a, busy: false, status: 'Não achei o contorno aqui. Toque no meio da loja, longe do nome e das linhas.' }));
+        return;
+      }
+      const target = auto.outlineUnitId ? buildingMap.units.find((u) => u.id === auto.outlineUnitId) : undefined;
+      if (target) {
+        const reshaped = { ...buildingMap, units: buildingMap.units.map((u) => (u.id === target.id ? { ...u, polygon: poly } : u)) };
+        onUpdateMap(connectUnitDoor(reshaped, target.id) ?? reshaped);
+        setAuto({ busy: false, undo: buildingMap, outlineUnitId: null, status: `Contorno de ${target.name} ajustado pela planta.` });
+        setEditorTool('select');
+        return;
+      }
+      setDraftPoints(poly);
+      setEditorTool('draw_unit');
+      setAuto((a) => ({ ...a, busy: false, status: 'Contorno pronto. Confira e clique em “Concluir loja”.' }));
+    } catch (err) {
+      setAuto((a) => ({ ...a, busy: false, status: err instanceof Error ? err.message : 'Falha ao ler a planta.' }));
+    }
+  };
+
   const handleAddPointToDraft = (point: Point) => {
+    if (auto.busy) return;
+    if (editorTool === 'trace') {
+      void runTrace(point);
+      return;
+    }
+    if (editorTool === 'outline') {
+      void runOutline(point);
+      return;
+    }
     if (editorTool === 'draw_unit') {
       setDraftPoints((prev) => [...prev, point]);
     } else if (editorTool === 'add_node') {
@@ -202,10 +286,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ buildingMap, onUpdateMap
                 setEditorTool={(t) => {
                   setEditorTool(t);
                   if (t !== 'draw_unit') setDraftPoints([]);
+                  if (t !== 'outline') setAuto((a) => ({ ...a, outlineUnitId: null }));
                 }}
                 draftPoints={draftPoints}
                 onClearDraftPoints={() => setDraftPoints([])}
                 onDiscard={onResetMap}
+                autoStatus={auto.status}
+                autoBusy={auto.busy}
+                onUndoAuto={
+                  auto.undo
+                    ? () => {
+                        onUpdateMap(auto.undo as BuildingMap);
+                        setAuto({ status: 'Desfeito: o mapa voltou como estava.', busy: false, undo: null, outlineUnitId: null });
+                      }
+                    : null
+                }
+                onOutlineUnit={(unitId) => {
+                  setAuto((a) => ({ ...a, outlineUnitId: unitId, status: 'Toque dentro desta loja na planta.' }));
+                  setEditorTool('outline');
+                }}
               />
             </aside>
           </div>

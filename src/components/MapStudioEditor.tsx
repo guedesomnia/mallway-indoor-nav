@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
-import { Download, ImagePlus, Link2, MapPin, MousePointer2, PenLine, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Download, ImagePlus, Link2, MapPin, MousePointer2, PenLine, RotateCcw, ScanSearch, Shapes, Trash2, Upload, X } from 'lucide-react';
+import { connectUnitDoor, edgesCrossingUnits } from '../utils/planTrace';
 import { adminApi } from '../api/admin';
 import { ApiError } from '../api/http';
 import type { BuildingMap, CategoryType, Point, StoreUnit, WayNode, WayNodeType } from '../types/map';
 import { resolveUnitDoorNode } from '../utils/mapRules';
 import { CATEGORY_LABEL } from '../ui/kit';
 
-export type EditorTool = 'select' | 'draw_unit' | 'add_node' | 'add_edge';
+export type EditorTool = 'select' | 'draw_unit' | 'add_node' | 'add_edge' | 'trace' | 'outline';
 
 interface MapStudioEditorProps {
   buildingMap: BuildingMap;
@@ -23,7 +24,17 @@ interface MapStudioEditorProps {
   draftPoints: Point[];
   onClearDraftPoints: () => void;
   onDiscard: () => void;
+  /** Leitura automática da planta (corredores e contorno de loja). */
+  autoStatus: string | null;
+  autoBusy: boolean;
+  onUndoAuto: (() => void) | null;
+  onOutlineUnit: (unitId: string) => void;
 }
+
+const AUTO_HINT: Partial<Record<EditorTool, string>> = {
+  trace: 'Toque no chão de um corredor na planta. O app segue essa cor e refaz os corredores deste piso; entradas, placas, escadas e portas são religadas.',
+  outline: 'Toque dentro da loja na planta, longe do nome. O contorno sai do desenho da planta.',
+};
 
 const TOOLS: { id: EditorTool; label: string; icon: typeof MapPin; hint: string }[] = [
   { id: 'select', label: 'Selecionar', icon: MousePointer2, hint: 'Clique numa loja ou num ponto para ver e editar. Arraste para mover o mapa.' },
@@ -56,6 +67,10 @@ export const MapStudioEditor: React.FC<MapStudioEditorProps> = ({
   draftPoints,
   onClearDraftPoints,
   onDiscard,
+  autoStatus,
+  autoBusy,
+  onUndoAuto,
+  onOutlineUnit,
 }) => {
   const [isStoreModalOpen, setIsStoreModalOpen] = useState(false);
   const [newStoreName, setNewStoreName] = useState('');
@@ -68,6 +83,10 @@ export const MapStudioEditor: React.FC<MapStudioEditorProps> = ({
   const selectedNode = selectedNodeId ? buildingMap.nodes.find((n) => n.id === selectedNodeId) : undefined;
   const floorNodes = buildingMap.nodes.filter((n) => n.floorId === activeFloorId);
   const tool = TOOLS.find((t) => t.id === editorTool) ?? TOOLS[0];
+  const hint = AUTO_HINT[editorTool] ?? tool.hint;
+  // Conferência ao vivo: corredor que atravessa loja = rota errada para o visitante.
+  const crossings = useMemo(() => edgesCrossingUnits(buildingMap).filter((c) => c.edge.floorId === activeFloorId), [buildingMap, activeFloorId]);
+  const crossedStores = [...new Set(crossings.map((c) => c.unit.name))];
 
   // A planta vai para o servidor (convertida para WebP e com nome por hash). Nunca embutida no JSON do mapa.
   // PDF com várias páginas: a equipe escolhe qual página é este piso.
@@ -139,13 +158,20 @@ export const MapStudioEditor: React.FC<MapStudioEditorProps> = ({
       doorNodeId: `node-${stamp}`,
       courierPickup: newStoreWindow.trim() ? { isRestricted: false, windowName: newStoreWindow.trim() } : undefined,
     };
-    const node: WayNode = { id: `node-${stamp}`, floorId: activeFloorId, x: door.x, y: door.y, type: 'corridor', label: `Porta ${unit.name}` };
-    onUpdateMap({ ...buildingMap, units: [...buildingMap.units, unit], nodes: [...buildingMap.nodes, node] });
+    // Já existe corredor neste piso? A porta liga sozinha ao corredor em frente à loja.
+    const linked = connectUnitDoor({ ...buildingMap, units: [...buildingMap.units, { ...unit, doorNodeId: undefined }] }, unit.id);
     onClearDraftPoints();
     setIsStoreModalOpen(false);
     setNewStoreName('');
     setNewStoreCode('');
     setNewStoreWindow('');
+    if (linked) {
+      onUpdateMap(linked);
+      setEditorTool('select');
+      return;
+    }
+    const node: WayNode = { id: `node-${stamp}`, floorId: activeFloorId, x: door.x, y: door.y, type: 'corridor', label: `Porta ${unit.name}` };
+    onUpdateMap({ ...buildingMap, units: [...buildingMap.units, unit], nodes: [...buildingMap.nodes, node] });
     setEditorTool('add_edge'); // próximo passo natural: ligar a porta ao corredor
     onSelectNode(node.id);
   };
@@ -230,7 +256,7 @@ export const MapStudioEditor: React.FC<MapStudioEditorProps> = ({
             </button>
           ))}
         </div>
-        <p className="text-[13px] leading-snug text-grafite">{tool.hint}</p>
+        <p className="text-[13px] leading-snug text-grafite">{hint}</p>
       </div>
 
       <div className="flex-1 space-y-5 overflow-y-auto p-4">
@@ -269,6 +295,46 @@ export const MapStudioEditor: React.FC<MapStudioEditorProps> = ({
             </div>
           )}
         </section>
+
+        <section>
+          <h3 className="rotulo mb-2">Ler a planta</h3>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={!floor?.backgroundImage || autoBusy}
+              aria-pressed={editorTool === 'trace'}
+              onClick={() => setEditorTool(editorTool === 'trace' ? 'select' : 'trace')}
+              className={`btn btn-sm ${editorTool === 'trace' ? 'btn-asfalto' : 'btn-contorno'}`}
+            >
+              <ScanSearch size={14} /> Detectar corredores
+            </button>
+            <button
+              type="button"
+              disabled={!floor?.backgroundImage || autoBusy}
+              aria-pressed={editorTool === 'outline'}
+              onClick={() => setEditorTool(editorTool === 'outline' ? 'select' : 'outline')}
+              className={`btn btn-sm ${editorTool === 'outline' ? 'btn-asfalto' : 'btn-contorno'}`}
+            >
+              <Shapes size={14} /> Contornar loja
+            </button>
+          </div>
+          {!floor?.backgroundImage && <p className="mt-2 text-[12px] text-concreto">Envie a planta deste piso para usar a leitura automática.</p>}
+          {autoBusy && <p className="mt-2 text-[13px] font-medium text-grafite">Lendo a planta…</p>}
+          {autoStatus && !autoBusy && <p className="nota mt-2">{autoStatus}</p>}
+          {onUndoAuto && !autoBusy && (
+            <button type="button" onClick={onUndoAuto} className="btn btn-sm btn-fantasma mt-1">
+              <RotateCcw size={14} /> Voltar como estava
+            </button>
+          )}
+        </section>
+
+        {crossings.length > 0 && (
+          <p className="aviso" role="status">
+            {crossings.length} {crossings.length === 1 ? 'trecho de corredor passa' : 'trechos de corredor passam'} por dentro de{' '}
+            {crossedStores.length === 1 ? 'uma loja' : `${crossedStores.length} lojas`} ({crossedStores.slice(0, 4).join(', ')}
+            {crossedStores.length > 4 ? '…' : ''}). A rota vai mostrar o caminho atravessando a loja: use “Detectar corredores” ou mova os pontos.
+          </p>
+        )}
 
         {editorTool === 'draw_unit' && (
           <section className="rounded-[12px] bg-faixa-clara p-3">
@@ -338,6 +404,11 @@ export const MapStudioEditor: React.FC<MapStudioEditorProps> = ({
               </select>
             </label>
             {!unitDoor && <p className="aviso mt-2">Sem ponto de porta, o app não consegue levar ninguém até esta loja.</p>}
+            {floor?.backgroundImage && (
+              <button type="button" onClick={() => onOutlineUnit(selectedUnit.id)} className="btn btn-sm btn-contorno mt-3 w-full">
+                <Shapes size={14} /> Ajustar contorno pela planta
+              </button>
+            )}
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button type="button" onClick={() => onEditUnit(selectedUnit)} className="btn btn-sm btn-contorno">
                 Editar dados

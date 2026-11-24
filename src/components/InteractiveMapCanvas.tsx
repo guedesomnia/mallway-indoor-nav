@@ -16,7 +16,7 @@ interface InteractiveMapCanvasProps {
   /** Nome exibido na etiqueta do destino. */
   targetLabel?: string;
   isEditorMode?: boolean;
-  editorTool?: 'select' | 'draw_unit' | 'add_node' | 'add_edge';
+  editorTool?: 'select' | 'draw_unit' | 'add_node' | 'add_edge' | 'trace' | 'outline';
   onAddPointToDraft?: (point: Point) => void;
   draftPoints?: Point[];
   onCanvasNodeClick?: (nodeId: string) => void;
@@ -229,7 +229,7 @@ export const InteractiveMapCanvas: React.FC<InteractiveMapCanvasProps> = ({
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button') || (e.target as HTMLElement).closest('.hud-control')) return;
-    if (isEditorMode && (editorTool === 'draw_unit' || editorTool === 'add_node')) return;
+    if (isEditorMode && (editorTool === 'draw_unit' || editorTool === 'add_node' || editorTool === 'trace' || editorTool === 'outline')) return;
     try {
       containerRef.current?.setPointerCapture(e.pointerId);
     } catch {
