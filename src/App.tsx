@@ -136,7 +136,8 @@ export function App() {
       const rev0 = (await adminApi.getDraft(slug)).rev;
       let floors = draft.floors;
       if (image) {
-        const up = await adminApi.uploadImage(slug, image);
+        const planFile = await import('./utils/planFile');
+        const up = await adminApi.uploadImage(slug, planFile.isPdf(image) ? await planFile.renderPdfPage(image, 1) : image);
         const scale = 1000 / Math.max(up.width, up.height);
         floors = floors.map((f, i) =>
           i === 0 ? { ...f, backgroundImage: up.url, width: Math.round(up.width * scale), height: Math.round(up.height * scale) } : f,

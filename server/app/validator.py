@@ -22,7 +22,10 @@ from .graph import (
 )
 
 NODE_TYPES = {"corridor", "entrance", "courier_parking", "dock", "vertical_connector", "qr_anchor"}
-KNOWN_CATEGORIES = {"food", "apparel", "pharmacy", "service", "dock", "restroom", "parking", "entertainment"}
+KNOWN_CATEGORIES = {
+    "food", "apparel", "beauty", "electronics", "home", "kids", "sports", "pharmacy", "entertainment",
+    "service", "bank", "restroom", "parking", "info", "dock",
+}
 MAX_PER_CODE = 25
 IMPLAUSIBLE_ROUTE_M = 1200
 DISTANCE_TOLERANCE = 0.30

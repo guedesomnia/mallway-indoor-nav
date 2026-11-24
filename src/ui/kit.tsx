@@ -1,4 +1,22 @@
 import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import {
+  Baby,
+  Bath,
+  ConciergeBell,
+  Dumbbell,
+  Info,
+  Landmark,
+  Pill,
+  Popcorn,
+  Shirt,
+  Smartphone,
+  Sofa,
+  Sparkles,
+  SquareParking,
+  Truck,
+  Utensils,
+} from 'lucide-react';
 import { ArrowLeft, ArrowUp, ArrowUpRight, ChevronsUpDown, CornerUpLeft, CornerUpRight, Flag, Loader2, MapPin, TrendingUp, Undo2 } from 'lucide-react';
 import type { CategoryType, RouteInstruction } from '../types/map';
 
@@ -9,16 +27,45 @@ export function walkMinutes(meters: number): number {
   return Math.max(1, Math.round(meters / WALK_M_PER_MIN));
 }
 
+/** Ordem = ordem do guia de categorias que o visitante vê. */
 export const CATEGORY_LABEL: Record<CategoryType, string> = {
   food: 'Alimentação',
-  apparel: 'Moda',
-  pharmacy: 'Farmácia',
+  apparel: 'Moda e calçados',
+  beauty: 'Beleza',
+  electronics: 'Eletrônicos',
+  home: 'Casa e decoração',
+  kids: 'Infantil',
+  sports: 'Esportes',
+  pharmacy: 'Farmácia e saúde',
+  entertainment: 'Lazer e cinema',
   service: 'Serviços',
-  dock: 'Docas',
-  restroom: 'Banheiros',
+  bank: 'Bancos e caixas',
+  restroom: 'Banheiros e fraldário',
   parking: 'Estacionamento',
-  entertainment: 'Lazer',
+  info: 'Informações',
+  dock: 'Docas',
 };
+
+export const CATEGORY_ICON: Record<CategoryType, LucideIcon> = {
+  food: Utensils,
+  apparel: Shirt,
+  beauty: Sparkles,
+  electronics: Smartphone,
+  home: Sofa,
+  kids: Baby,
+  sports: Dumbbell,
+  pharmacy: Pill,
+  entertainment: Popcorn,
+  service: ConciergeBell,
+  bank: Landmark,
+  restroom: Bath,
+  parking: SquareParking,
+  info: Info,
+  dock: Truck,
+};
+
+/** Categorias que só fazem sentido para entregador (o visitante não vê). */
+export const COURIER_ONLY_CATEGORIES: ReadonlySet<CategoryType> = new Set(['dock']);
 
 /** Marca: o quadrado amarelo com a seta de "siga por aqui". */
 export function Marca({ tom = 'claro', compacta = false }: { tom?: 'claro' | 'escuro'; compacta?: boolean }) {

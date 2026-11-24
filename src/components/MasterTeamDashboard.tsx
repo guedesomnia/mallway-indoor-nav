@@ -29,7 +29,7 @@ export function PlatesList({ mall }: { mall: BuildingMap }) {
           <QrImage text={buildPlateUrl(window.location.origin, mall.id, e.id)} size={240} className="h-28 w-28 shrink-0 print:h-72 print:w-72" />
           <div className="min-w-0">
             <p className="titulo text-[22px]">{e.label || 'Entrada'}</p>
-            <p className="mt-1 text-[14px] text-grafite">{e.type === 'courier_parking' ? 'Ponto de entregadores' : 'Entrada'}</p>
+            <p className="mt-1 text-[14px] text-grafite">{e.type === 'courier_parking' ? 'Ponto de entregadores' : e.type === 'qr_anchor' ? 'Placa interna' : 'Entrada'}</p>
             <p className="num mt-2 text-[13px] text-concreto">Código: {e.id}</p>
           </div>
         </li>
@@ -46,7 +46,7 @@ function PlatesDialog({ mall, onClose }: { mall: BuildingMap; onClose: () => voi
           <div>
             <p className="rotulo">Placas</p>
             <h2 className="titulo mt-1 text-[28px]">{mall.name}</h2>
-            <p className="mt-1 text-[14px] text-grafite">Uma placa por entrada. O QR abre o mapa já posicionado naquele ponto.</p>
+            <p className="mt-1 text-[14px] text-grafite">Uma placa por entrada e por ponto-chave. O QR abre o mapa no navegador, já posicionado ali — sem baixar app.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Fechar" className="btn-icone -mr-2 -mt-2">
             <X size={20} />
@@ -345,7 +345,7 @@ export const MasterTeamDashboard: React.FC<MasterTeamDashboardProps> = ({
                 <label className="flex h-12 cursor-pointer items-center gap-3 rounded-[10px] border border-dashed border-linha-forte px-3 text-[14px] text-grafite hover:bg-piso">
                   <ImagePlus size={18} className="shrink-0" />
                   <span className="truncate">{floorFile ? floorFile.name : 'Escolher imagem (PNG, JPEG ou WebP até 10 MB)'}</span>
-                  <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => setFloorFile(e.target.files?.[0] ?? null)} />
+                  <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" className="hidden" onChange={(e) => setFloorFile(e.target.files?.[0] ?? null)} />
                 </label>
               </div>
               {createError && (

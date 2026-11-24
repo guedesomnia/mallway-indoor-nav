@@ -36,7 +36,7 @@ const NODE_TYPE_LABEL: Record<WayNodeType, string> = {
   corridor: 'Corredor',
   entrance: 'Entrada',
   courier_parking: 'Ponto de entregadores',
-  qr_anchor: 'Placa extra (QR)',
+  qr_anchor: 'Placa de QR (ponto-chave)',
   dock: 'Doca',
   vertical_connector: 'Acesso entre pisos',
 };
@@ -70,24 +70,56 @@ export const MapStudioEditor: React.FC<MapStudioEditorProps> = ({
   const tool = TOOLS.find((t) => t.id === editorTool) ?? TOOLS[0];
 
   // A planta vai para o servidor (convertida para WebP e com nome por hash). Nunca embutida no JSON do mapa.
+  // PDF com várias páginas: a equipe escolhe qual página é este piso.
+  const [pdfChoice, setPdfChoice] = useState<{ file: File; pages: number } | null>(null);
+
+  const uploadPlan = async (source: File, pdfPage?: number) => {
+    setUploading(true);
+    setPdfChoice(null);
+    try {
+      const file = pdfPage ? await (await import('../utils/planFile')).renderPdfPage(source, pdfPage) : source;
+      const res = await adminApi.uploadImage(buildingMap.id, file);
+      // Piso ainda sem desenho: a área do mapa assume a proporção exata da planta (nada distorce).
+      const empty = !buildingMap.nodes.some((n) => n.floorId === activeFloorId) && !buildingMap.units.some((u) => u.floorId === activeFloorId);
+      const k = 1000 / Math.max(res.width, res.height);
+      onUpdateMap({
+        ...buildingMap,
+        floors: buildingMap.floors.map((f) =>
+          f.id === activeFloorId
+            ? {
+                ...f,
+                backgroundImage: res.url,
+                backgroundOpacity: f.backgroundOpacity ?? 0.95,
+                ...(empty ? { width: Math.round(res.width * k), height: Math.round(res.height * k) } : {}),
+              }
+            : f,
+        ),
+      });
+      if (!empty && floor && Math.abs(res.width / res.height / (floor.width / floor.height) - 1) > 0.03) {
+        alert('Atenção: a proporção desta planta é diferente da área já desenhada. Confira se lojas e corredores continuam no lugar.');
+      }
+    } catch (err) {
+      alert(err instanceof ApiError ? err.message : err instanceof Error ? err.message : 'Falha ao enviar a planta.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || uploading) return;
-    setUploading(true);
+    const planFile = await import('../utils/planFile');
+    if (!planFile.isPdf(file)) return uploadPlan(file);
     try {
-      const res = await adminApi.uploadImage(buildingMap.id, file);
-      onUpdateMap({
-        ...buildingMap,
-        floors: buildingMap.floors.map((f) => (f.id === activeFloorId ? { ...f, backgroundImage: res.url, backgroundOpacity: f.backgroundOpacity ?? 0.95 } : f)),
-      });
-      if (floor && Math.abs(res.width / res.height / (floor.width / floor.height) - 1) > 0.03) {
-        alert('Atenção: a proporção desta planta é diferente da área do mapa. O desenho pode ficar distorcido.');
-      }
-    } catch (err) {
-      alert(err instanceof ApiError ? err.message : 'Falha ao enviar a imagem.');
-    } finally {
+      setUploading(true);
+      const pages = await planFile.pdfPageCount(file);
       setUploading(false);
+      if (pages <= 1) return uploadPlan(file, 1);
+      setPdfChoice({ file, pages });
+    } catch {
+      setUploading(false);
+      alert('Não foi possível abrir este PDF. Ele pode estar protegido por senha ou corrompido.');
     }
   };
 
@@ -218,9 +250,24 @@ export const MapStudioEditor: React.FC<MapStudioEditorProps> = ({
             <label className={`btn btn-sm btn-contorno cursor-pointer ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
               <ImagePlus size={14} />
               {uploading ? 'Enviando…' : floor?.backgroundImage ? 'Trocar planta' : 'Enviar planta'}
-              <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageUpload} className="hidden" />
+              <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" onChange={handleImageUpload} className="hidden" />
             </label>
           </div>
+          {pdfChoice && (
+            <div className="mt-3 rounded-[10px] border border-linha p-3">
+              <p className="text-[13px] font-semibold">Qual página do PDF é o piso {floor?.shortName}?</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {Array.from({ length: Math.min(pdfChoice.pages, 20) }, (_, i) => (
+                  <button key={i} type="button" onClick={() => void uploadPlan(pdfChoice.file, i + 1)} className="btn btn-sm btn-contorno num min-w-9">
+                    {i + 1}
+                  </button>
+                ))}
+                <button type="button" onClick={() => setPdfChoice(null)} className="btn btn-sm btn-fantasma">
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
         </section>
 
         {editorTool === 'draw_unit' && (

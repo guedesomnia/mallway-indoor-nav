@@ -84,8 +84,8 @@ test('QR: código digitado exige id exato (sem diferenciar maiúsculas), nunca p
   assert.equal(parseQrPayload('entrada principal', map(), ORIGIN).kind, 'invalid');
 });
 
-test('entradas: ponto de entregadores vem primeiro', () => {
-  assert.deepEqual(listEntrances(map()).map((n) => n.id), ['moto', 'main']);
+test('entradas: visitante primeiro — entradas, placas internas, ponto de entregadores por último', () => {
+  assert.deepEqual(listEntrances(map()).map((n) => n.id), ['main', 'moto']);
 });
 
 // ---------------------------------------------------------------- porta da loja

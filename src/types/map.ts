@@ -1,12 +1,19 @@
-export type CategoryType = 
-  | 'food' 
-  | 'apparel' 
-  | 'pharmacy' 
-  | 'service' 
-  | 'dock' 
-  | 'restroom' 
-  | 'parking' 
-  | 'entertainment';
+export type CategoryType =
+  | 'food'
+  | 'apparel'
+  | 'beauty'
+  | 'electronics'
+  | 'home'
+  | 'kids'
+  | 'sports'
+  | 'pharmacy'
+  | 'entertainment'
+  | 'service'
+  | 'bank'
+  | 'restroom'
+  | 'parking'
+  | 'info'
+  | 'dock';
 
 export interface Point {
   x: number;

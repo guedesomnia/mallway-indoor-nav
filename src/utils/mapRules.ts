@@ -11,9 +11,9 @@ export function isEntryNode(n: WayNode): boolean {
   return ENTRY_TYPES.includes(n.type);
 }
 
-/** Pontos de partida/QR do shopping, em ordem estável: pontos de motoboy primeiro (público principal do app). */
+/** Pontos de partida/QR do shopping, em ordem estável: entradas, depois placas internas, depois pontos de motoboy. */
 export function listEntrances(map: BuildingMap): WayNode[] {
-  const rank = (n: WayNode) => (n.type === 'courier_parking' ? 0 : n.type === 'entrance' ? 1 : 2);
+  const rank = (n: WayNode) => (n.type === 'entrance' ? 0 : n.type === 'qr_anchor' ? 1 : 2);
   return map.nodes.filter(isEntryNode).sort((a, b) => rank(a) - rank(b));
 }
 

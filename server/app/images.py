@@ -10,7 +10,7 @@ from .publish import atomic_write, mall_dir
 
 Image.MAX_IMAGE_PIXELS = 40_000_000  # acima disso o Pillow recusa (proteção contra "bomba de descompressão")
 ALLOWED_FORMATS = {"PNG", "JPEG", "WEBP"}
-MAX_SIDE = 2048
+MAX_SIDE = 3072  # nítido com zoom de 2-3x no celular; a planta típica fica em 300-700 KB em WebP
 
 
 class ImageRejected(Exception):
@@ -21,7 +21,7 @@ class ImageRejected(Exception):
 
 
 def process_floor_image(raw: bytes) -> tuple[bytes, int, int]:
-    """Valida, normaliza (orientação EXIF, ≤2048px) e converte para WebP."""
+    """Valida, normaliza (orientação EXIF, ≤3072px) e converte para WebP."""
     try:
         with Image.open(io.BytesIO(raw)) as probe:
             probe.verify()

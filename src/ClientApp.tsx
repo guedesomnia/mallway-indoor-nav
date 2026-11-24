@@ -10,6 +10,7 @@ import { QrImage } from './components/QrImage';
 import type { BuildingMap, StoreUnit, UserProfile } from './types/map';
 import { listEntrances, resolveUnitDoorNode } from './utils/mapRules';
 import { routeDistancesFrom } from './utils/pathfinding';
+import { primeSensors } from './utils/sensorPermissions';
 import { haptics } from './utils/haptics';
 import { Marca } from './ui/kit';
 
@@ -43,7 +44,7 @@ function readDeepLink(map: BuildingMap): { origem: string; tela: Tela; destino: 
   const unit = storeParam ? map.units.find((u) => u.id === storeParam) : undefined;
   if (entrance && unit) {
     const door = resolveUnitDoorNode(map, unit);
-    const meters = door ? routeDistancesFrom(map, entrance.id, 'courier').get(door.id) : undefined;
+    const meters = door ? routeDistancesFrom(map, entrance.id, entrance.type === 'courier_parking' ? 'courier' : 'customer').get(door.id) : undefined;
     if (door && meters !== undefined) {
       return { origem, tela: 'destino', destino: { tipo: 'loja', unit, nodeId: door.id, nome: unit.name, metros: Math.round(meters) }, aviso };
     }
@@ -56,7 +57,10 @@ export function ClientApp({ shoppings, activeShopping, mapInfo, isStaff, onSwitc
   // Link de demonstração (?demo=1): mostra "Simular caminhada" para apresentar fora do shopping.
   const demo = useMemo(() => new URLSearchParams(window.location.search).get('demo') === '1', []);
   const [tela, setTela] = useState<Tela>(inicial.tela);
-  const [perfil, setPerfil] = useState<UserProfile>('courier');
+  // Visitante por padrão; quem lê a placa do ponto de motoboys já entra no modo entregador.
+  const perfilDoPonto = (nodeId: string): UserProfile =>
+    activeShopping.nodes.find((n) => n.id === nodeId)?.type === 'courier_parking' ? 'courier' : 'customer';
+  const [perfil, setPerfil] = useState<UserProfile>(() => perfilDoPonto(inicial.origem));
   const [origem, setOrigem] = useState<string>(inicial.origem);
   const [destino, setDestino] = useState<Destino | null>(inicial.destino);
 
@@ -81,6 +85,7 @@ export function ClientApp({ shoppings, activeShopping, mapInfo, isStaff, onSwitc
         onOtherMall={onOtherMall}
         onScanned={(id) => {
           setOrigem(id);
+          setPerfil(perfilDoPonto(id));
           setDestino(null);
           ir('lojas');
         }}
@@ -94,6 +99,11 @@ export function ClientApp({ shoppings, activeShopping, mapInfo, isStaff, onSwitc
         userProfile={perfil}
         onToggleProfile={setPerfil}
         onSelect={escolherLoja}
+        onSelectExit={(exit) => {
+          void primeSensors();
+          setDestino({ tipo: 'saida', nodeId: exit.id, nome: exit.label || 'Saída' });
+          ir('rota');
+        }}
         onChangeOrigin={() => ir('entrada')}
       />
     );
