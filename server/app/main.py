@@ -35,7 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine.dispose()
 
     prod = settings.env == "prod"
-    app = FastAPI(title="Mallway API", lifespan=lifespan, docs_url=None if prod else "/docs", redoc_url=None, openapi_url=None if prod else "/openapi.json")
+    app = FastAPI(title="Por Aqui API", lifespan=lifespan, docs_url=None if prod else "/docs", redoc_url=None, openapi_url=None if prod else "/openapi.json")
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = session_factory

@@ -67,7 +67,7 @@ export const CATEGORY_ICON: Record<CategoryType, LucideIcon> = {
 /** Categorias que só fazem sentido para entregador (o visitante não vê). */
 export const COURIER_ONLY_CATEGORIES: ReadonlySet<CategoryType> = new Set(['dock']);
 
-/** Marca: o quadrado amarelo com a seta de "siga por aqui". */
+/** Marca "Por Aqui": o quadrado amarelo com a seta de placa de sinalização. */
 export function Marca({ tom = 'claro', compacta = false }: { tom?: 'claro' | 'escuro'; compacta?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2 select-none">
@@ -76,7 +76,7 @@ export function Marca({ tom = 'claro', compacta = false }: { tom?: 'claro' | 'es
       </span>
       {!compacta && (
         <span className={`font-sign text-[17px] font-bold tracking-tight ${tom === 'escuro' ? 'text-white' : 'text-asfalto'}`}>
-          MallWay
+          Por Aqui
         </span>
       )}
     </span>

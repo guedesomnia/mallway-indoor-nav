@@ -6,7 +6,7 @@ export type QrResult =
   | { kind: 'other-mall'; mallId: string; entranceId: string | null; url: string }
   | { kind: 'invalid'; reason: string };
 
-const INVALID_FOREIGN = 'Esse QR Code não é uma placa do Mallway.';
+const INVALID_FOREIGN = 'Esse QR Code não é uma placa do Por Aqui.';
 
 /**
  * Interpreta o conteúdo de um QR/código digitado. Regras de segurança:

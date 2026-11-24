@@ -287,7 +287,7 @@ export function App() {
     return (
       <MapErrorScreen
         reason="not_found"
-        message={isMaster ? 'Nenhum shopping cadastrado ainda.' : 'Sua conta ainda não está ligada a nenhum shopping. Fale com a equipe do MallWay.'}
+        message={isMaster ? 'Nenhum shopping cadastrado ainda.' : 'Sua conta ainda não está ligada a nenhum shopping. Fale com a equipe do Por Aqui.'}
         onRetry={() => (isMaster ? goAdmin('master') : void catalog.load())}
       />
     );

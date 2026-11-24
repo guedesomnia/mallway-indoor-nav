@@ -1,6 +1,6 @@
 {
-  "name": "MallWay — rotas dentro do shopping",
-  "short_name": "MallWay",
+  "name": "Por Aqui — rotas dentro do shopping",
+  "short_name": "Por Aqui",
   "description": "Rotas a pé da entrada até a loja, dentro do shopping.",
   "start_url": "/",
   "display": "standalone",

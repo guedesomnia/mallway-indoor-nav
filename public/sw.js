@@ -1,4 +1,4 @@
-// Service worker do MallWay: o app abre e navega sem internet depois da primeira visita.
+// Service worker do Por Aqui: o app abre e navega sem internet depois da primeira visita.
 // - código do app (/assets, hash no nome): cache primeiro, nunca muda;
 // - página (navegação): rede primeiro, cópia guardada se a rede falhar;
 // - mapa publicado (/p/.../latest.json): rede primeiro, cópia guardada se a rede falhar;

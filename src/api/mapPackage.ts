@@ -100,7 +100,7 @@ export async function loadPublishedMap(mallId: string, timeoutMs = 8000): Promis
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(`${API_BASE}/p/${mallId}/latest.json`, { cache: 'no-cache', signal: ctrl.signal });
-    if (res.status === 404) throw new MapUnavailableError('not_found', 'Este shopping ainda não está disponível no Mallway.');
+    if (res.status === 404) throw new MapUnavailableError('not_found', 'Este shopping ainda não está disponível no Por Aqui.');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const pkg: unknown = await res.json();
     if (typeof (pkg as MapPackage)?.schemaVersion === 'number' && (pkg as MapPackage).schemaVersion > SUPPORTED_SCHEMA) {

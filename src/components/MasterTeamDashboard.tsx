@@ -5,6 +5,7 @@ import type { BuildingMap, FloorLevel } from '../types/map';
 import { QrImage } from './QrImage';
 import { buildPlateUrl } from '../utils/qr';
 import { listEntrances } from '../utils/mapRules';
+import { Marca } from '../ui/kit';
 
 interface MasterTeamDashboardProps {
   shoppings: BuildingMap[];
@@ -30,7 +31,12 @@ export function PlatesList({ mall }: { mall: BuildingMap }) {
           <div className="min-w-0">
             <p className="titulo text-[22px]">{e.label || 'Entrada'}</p>
             <p className="mt-1 text-[14px] text-grafite">{e.type === 'courier_parking' ? 'Ponto de entregadores' : e.type === 'qr_anchor' ? 'Placa interna' : 'Entrada'}</p>
-            <p className="num mt-2 text-[13px] text-concreto">Código: {e.id}</p>
+            <p className="mt-2 text-[14px] font-semibold leading-snug">Perdido? Aponte a câmera do celular.</p>
+            <p className="text-[13px] leading-snug text-grafite">O mapa abre no navegador, sem baixar app.</p>
+            <div className="mt-2 flex items-center gap-3">
+              <Marca />
+              <span className="num text-[12px] text-concreto">Código: {e.id}</span>
+            </div>
           </div>
         </li>
       ))}

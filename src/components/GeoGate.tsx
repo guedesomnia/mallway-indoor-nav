@@ -150,7 +150,7 @@ export function GeoGate({ mallId, mallName, location, bypass, children }: GeoGat
     <LocateFixed size={28} />,
     estado.kind === 'denied' ? 'Permita a localização' : 'Ative a localização',
     <>
-      <p>O MallWay usa sua localização só para confirmar que você está no {mallName}. Ela não é guardada nem enviada a ninguém.</p>
+      <p>O Por Aqui usa sua localização só para confirmar que você está no {mallName}. Ela não é guardada nem enviada a ninguém.</p>
       <p className="mt-3 text-[14px] text-white/55">
         {estado.kind === 'denied'
           ? 'No iPhone: Ajustes › Safari › Localização › Permitir. No Android: toque no cadeado ao lado do endereço › Permissões › Localização.'

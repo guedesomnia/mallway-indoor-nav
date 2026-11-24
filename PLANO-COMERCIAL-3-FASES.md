@@ -1,4 +1,4 @@
-# Mallway Pro — Plano para ficar comercialmente pronto (3 fases)
+# Por Aqui (ex-Mallway Pro) — Plano para ficar comercialmente pronto (3 fases)
 
 > Escrito em 13/11/2026. Premissas: dev solo, sem serviços pagos até gerar receita.
 > Mallway é produto CO-IRMÃO da Omnia — independente, operação e comercialização

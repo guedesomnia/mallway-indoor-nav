@@ -1,4 +1,4 @@
-# Sistema visual do MallWay — "Sinalização"
+# Sistema visual do Por Aqui — "Sinalização"
 
 ## Direção
 O app fala como **placa de shopping/aeroporto**: bloco de asfalto com texto claro, pictograma em caixa amarela, numerais

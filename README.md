@@ -1,4 +1,8 @@
-# MallWay Pro — navegação indoor assistida por QR para shoppings
+# Por Aqui — rotas dentro do shopping a partir do QR da placa
+
+> Nome comercial **Por Aqui** (antes "Mallway Pro"). Nomes técnicos internos (pasta, serviço `mallway-api`,
+> banco `mallway`, variáveis `MALLWAY_*`, chaves de cache) continuam `mallway` de propósito: trocar quebraria
+> o cache offline de quem já usa e os arquivos de deploy.
 
 Aplicativo web (PWA) que leva entregadores e visitantes da entrada de um shopping até a loja, sem instalar nada: o
 QR Code da placa abre o app já posicionado, e a rota é calculada no próprio celular.
