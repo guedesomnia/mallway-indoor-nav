@@ -22,6 +22,11 @@ class Settings:
     max_upload_bytes: int = 10 * 1024 * 1024
     login_max_attempts: int = 5
     login_window_sec: int = 60
+    # Link de primeiro acesso / esqueci a senha (e-mail via Resend). Sem chave, o link só aparece no log em dev.
+    resend_api_key: str = ""
+    email_from: str = "Por Aqui <nao-responda@omniasoftwares.com>"
+    public_url: str = "http://localhost:5174"
+    password_link_ttl_min: int = 60
 
 
 def load_settings() -> Settings:
@@ -43,4 +48,7 @@ def load_settings() -> Settings:
         env=env,
         cors_origins=origins,
         serve_static=os.environ.get("MALLWAY_SERVE_STATIC", "1" if env != "prod" else "0") == "1",
+        resend_api_key=os.environ.get("MALLWAY_RESEND_API_KEY", ""),
+        email_from=os.environ.get("MALLWAY_EMAIL_FROM", "Por Aqui <nao-responda@omniasoftwares.com>"),
+        public_url=os.environ.get("MALLWAY_PUBLIC_URL", "http://localhost:5174").rstrip("/"),
     )

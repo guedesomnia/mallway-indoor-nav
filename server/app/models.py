@@ -45,6 +45,19 @@ class AdminUser(Base):
     created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
 
 
+class PasswordToken(Base):
+    """Link de uso único para definir a senha (primeiro acesso ou esqueci a senha). Guarda só o hash do token."""
+
+    __tablename__ = "password_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("admin_users.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    expires_at: Mapped[datetime] = mapped_column(TS)
+    used_at: Mapped[datetime | None] = mapped_column(TS, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+
+
 class MapVersion(Base):
     """Versão publicada. Imutável: nunca sofre UPDATE depois de criada."""
 

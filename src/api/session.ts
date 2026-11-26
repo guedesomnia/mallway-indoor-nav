@@ -100,6 +100,17 @@ export async function changePassword(currentPassword: string, newPassword: strin
   applyTokens(await api<TokenOut>('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } }));
 }
 
+/** Primeiro acesso / esqueci a senha: o servidor manda um link por e-mail (mesma resposta exista a conta ou não). */
+export async function requestPasswordLink(email: string): Promise<string> {
+  const r = await api<{ message: string }>('/auth/password-link', { method: 'POST', body: { email }, auth: false });
+  return r.message;
+}
+
+/** Define a senha com o token do link do e-mail e já entra. */
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  applyTokens(await api<TokenOut>('/auth/password-reset', { method: 'POST', body: { token, newPassword }, auth: false }));
+}
+
 export function logout(): void {
   authLost();
 }

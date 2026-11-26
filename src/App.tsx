@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowLeft, Check, Download, KeyRound, LogOut, Smartphone
 import { ClientApp } from './ClientApp';
 import { ChangePasswordDialog } from './components/ChangePasswordDialog';
 import { GeoGate } from './components/GeoGate';
-import { LoginScreen, MapErrorScreen, NoMallScreen, Splash } from './components/StateScreens';
+import { LoginScreen, MapErrorScreen, NoMallScreen, SetPasswordScreen, Splash } from './components/StateScreens';
 import { adminApi, slugify, type MallSummary } from './api/admin';
 import { ApiError } from './api/http';
 import {
@@ -24,6 +24,14 @@ const MasterTeamDashboard = lazy(() => import('./components/MasterTeamDashboard'
 const PublishPanel = lazy(() => import('./components/PublishPanel').then((m) => ({ default: m.PublishPanel })));
 
 export type AppSystemMode = 'master' | 'mall_admin' | 'client_app';
+
+/** Token do link "definir senha" (vem no fragmento #definir-senha=...). Tirado da barra de endereço na hora. */
+function takeResetToken(): string | null {
+  const m = /(?:^#|&)definir-senha=([A-Za-z0-9_-]{20,200})/.exec(window.location.hash);
+  if (!m) return null;
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  return m[1];
+}
 
 function initialMode(): AppSystemMode {
   const params = new URLSearchParams(window.location.search);
@@ -67,6 +75,16 @@ export function App() {
   const [publishOpen, setPublishOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [senhaOpen, setSenhaOpen] = useState(false);
+  const [resetToken, setResetToken] = useState<string | null>(takeResetToken);
+  // Link aberto com o app já carregado nesta aba: só o "#" muda, a página não recarrega
+  useEffect(() => {
+    const onHash = () => {
+      const t = takeResetToken();
+      if (t) setResetToken(t);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
   type ClientState = { status: 'loading' } | { status: 'ready'; loaded: LoadedMap } | { status: 'error'; error: MapUnavailableError };
   // O resultado guarda a chave (shopping + tentativa) que o gerou: chave diferente = ainda carregando.
   const [clientResult, setClientResult] = useState<{ key: string; value: ClientState } | null>(null);
@@ -156,6 +174,18 @@ export function App() {
       return `O shopping foi criado, mas a planta não pôde ser salva (${e instanceof ApiError ? e.message : 'erro de conexão'}). Abra-o na lista e envie a planta de novo.`;
     }
   };
+
+  if (resetToken) {
+    return (
+      <SetPasswordScreen
+        token={resetToken}
+        onDone={() => {
+          setResetToken(null);
+          goAdmin('master');
+        }}
+      />
+    );
+  }
 
   // ================= CLIENTE =================
   if (mode === 'client_app') {

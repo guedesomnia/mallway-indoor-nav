@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import secrets
 import sys
 
 from sqlalchemy import select
@@ -23,17 +24,23 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("email")
     ap.add_argument("--role", choices=["master", "mall_admin"], required=True)
+    ap.add_argument("--sem-senha", action="store_true", help="cria sem senha; a pessoa define pelo link 'Primeiro acesso' na tela de entrar")
     ap.add_argument("--mall")
     args = ap.parse_args()
     if (args.role == "mall_admin") != bool(args.mall):
         print("mall_admin exige --mall; master não pode ter --mall", file=sys.stderr)
         return 2
 
-    pw = getpass.getpass("Senha (mín. 10 caracteres): ")
-    if len(pw) < 10 or pw != getpass.getpass("Repita a senha: "):
-        print("Senha curta demais ou diferente da confirmação", file=sys.stderr)
-        return 2
+    if args.sem_senha:
+        pw = None
+    else:
+        pw = getpass.getpass("Senha (mín. 10 caracteres): ")
+        if len(pw) < 10 or pw != getpass.getpass("Repita a senha: "):
+            print("Senha curta demais ou diferente da confirmação", file=sys.stderr)
+            return 2
 
+    # Sem senha: hash com "!" nunca confere no login; o link de primeiro acesso define a senha de verdade
+    pw_hash = hash_password(pw) if pw else "!" + secrets.token_hex(16)
     engine = make_engine(load_settings().database_url)
     Base.metadata.create_all(engine)
     with make_session_factory(engine)() as db:
@@ -43,11 +50,11 @@ def main() -> int:
         email = args.email.strip().lower()
         user = db.execute(select(AdminUser).where(AdminUser.email == email)).scalar_one_or_none()
         if user:
-            user.password_hash, user.role, user.mall_id, user.is_active = hash_password(pw), args.role, args.mall, True
+            user.password_hash, user.role, user.mall_id, user.is_active = pw_hash, args.role, args.mall, True
             user.token_version += 1  # derruba sessões antigas ao trocar a senha
             print(f"Usuário {email} atualizado; sessões anteriores revogadas")
         else:
-            db.add(AdminUser(email=email, password_hash=hash_password(pw), role=args.role, mall_id=args.mall))
+            db.add(AdminUser(email=email, password_hash=pw_hash, role=args.role, mall_id=args.mall))
             print(f"Usuário {email} criado ({args.role})")
         db.commit()
     return 0

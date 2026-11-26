@@ -142,6 +142,9 @@ certificado e banco são próprios.
 - **Atualizar:** `./deploy/enviar.sh` (Git Bash, na raiz). Roda os testes, envia só o que está commitado e reinicia a API.
 - **Carga inicial:** `python -m scripts.import_published pacote.json pasta_de_plantas` e
   `python -m scripts.create_admin email --role master` (no servidor, com o `.env` carregado).
+- **Contas:** `python -m scripts.create_admin email --role master --sem-senha` cria a conta sem senha; a pessoa
+  define a senha pelo "Primeiro acesso ou esqueci a senha" da tela de entrar (link por e-mail, 1 h, uso único).
+  Dentro do painel, o ícone de chave troca a senha.
 - **Backup:** o `poraqui.db` e `/var/lib/mallway/public` ainda não entram no backup diário da Omnia — incluir.
 
 ## O que ainda não existe

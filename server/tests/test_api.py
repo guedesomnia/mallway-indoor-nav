@@ -374,3 +374,78 @@ def test_prod_requires_strong_secret(monkeypatch):
     monkeypatch.delenv("MALLWAY_SECRET_KEY")
     with pytest.raises(RuntimeError):
         load_settings()
+
+
+# ---------------------------------------------------------------- link de definir senha
+def _last_link_token() -> str:
+    from app.mailer import SENT_FOR_TESTS
+
+    return SENT_FOR_TESTS[-1]["link"].split("#definir-senha=", 1)[1]
+
+
+def test_password_link_first_access_flow(client):
+    from app.mailer import SENT_FOR_TESTS
+
+    SENT_FOR_TESTS.clear()
+    with client.app.state.session_factory() as db:
+        db.add(AdminUser(email="novo@x.test", password_hash="!sem-senha", role="master"))
+        db.commit()
+    # Conta sem senha não entra pelo login
+    assert client.post("/auth/login", json={"email": "novo@x.test", "password": "!sem-senha"}).status_code == 401
+
+    r = client.post("/auth/password-link", json={"email": " Novo@X.test "})
+    assert r.status_code == 200
+    assert len(SENT_FOR_TESTS) == 1 and SENT_FOR_TESTS[0]["to"] == ["novo@x.test"]
+    assert SENT_FOR_TESTS[0]["subject"].startswith("Crie sua senha")
+    token = _last_link_token()
+
+    r = client.post("/auth/password-reset", json={"token": token, "newPassword": "senha-nova-123"})
+    assert r.status_code == 200, r.text
+    assert client.get("/auth/me", headers=auth(r.json()["accessToken"])).json()["email"] == "novo@x.test"
+    # Uso único
+    r = client.post("/auth/password-reset", json={"token": token, "newPassword": "outra-senha-123"})
+    assert r.status_code == 400 and r.json()["detail"]["code"] == "LINK_INVALID"
+    client.app.state.limiter.reset()
+    login(client, "novo@x.test", "senha-nova-123")
+
+
+def test_password_link_does_not_reveal_accounts(client):
+    from app.mailer import SENT_FOR_TESTS
+
+    SENT_FOR_TESTS.clear()
+    add_user(client, "existe@x.test", "senha-forte-1")
+    a = client.post("/auth/password-link", json={"email": "existe@x.test"})
+    b = client.post("/auth/password-link", json={"email": "nao-existe@x.test"})
+    assert a.status_code == b.status_code == 200 and a.json() == b.json()
+    assert [m["to"] for m in SENT_FOR_TESTS] == [["existe@x.test"]]
+    assert SENT_FOR_TESTS[0]["subject"].startswith("Redefina")
+
+
+def test_password_link_only_newest_valid_and_expires(client):
+    from datetime import datetime, timedelta, timezone
+
+    from app.models import PasswordToken
+
+    add_user(client, "c@x.test", "senha-forte-1")
+    client.post("/auth/password-link", json={"email": "c@x.test"})
+    first = _last_link_token()
+    client.post("/auth/password-link", json={"email": "c@x.test"})
+    second = _last_link_token()
+    assert client.post("/auth/password-reset", json={"token": first, "newPassword": "senha-nova-123"}).status_code == 400
+    with client.app.state.session_factory() as db:
+        for row in db.query(PasswordToken).all():
+            row.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        db.commit()
+    assert client.post("/auth/password-reset", json={"token": second, "newPassword": "senha-nova-123"}).status_code == 400
+    # Quarto pedido em 15 min para o mesmo e-mail é barrado
+    client.post("/auth/password-link", json={"email": "c@x.test"})
+    assert client.post("/auth/password-link", json={"email": "c@x.test"}).status_code == 429
+
+
+def test_password_reset_revokes_old_sessions(client):
+    add_user(client, "d@x.test", "senha-forte-1")
+    old = login(client, "d@x.test", "senha-forte-1")
+    client.post("/auth/password-link", json={"email": "d@x.test"})
+    r = client.post("/auth/password-reset", json={"token": _last_link_token(), "newPassword": "senha-nova-123"})
+    assert r.status_code == 200
+    assert client.get("/auth/me", headers=auth(old["accessToken"])).status_code == 401

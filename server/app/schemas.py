@@ -30,6 +30,20 @@ class ChangePasswordIn(BaseModel):
     newPassword: str = Field(min_length=10, max_length=200)
 
 
+class PasswordLinkIn(BaseModel):
+    email: str = Field(max_length=255)
+
+    @field_validator("email")
+    @classmethod
+    def _norm_email(cls, v: str) -> str:
+        return v.strip().lower()
+
+
+class PasswordResetIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    newPassword: str = Field(min_length=10, max_length=200)
+
+
 class UserOut(BaseModel):
     id: int
     email: str
