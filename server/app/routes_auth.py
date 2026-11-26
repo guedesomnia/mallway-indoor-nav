@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 from .config import Settings
 from .deps import client_ip, current_user, err, get_db, get_settings
 from .models import AdminUser
-from .schemas import LoginIn, RefreshIn, TokenOut, UserOut
-from .security import DUMMY_HASH, create_token, decode_token, verify_password
+from .schemas import ChangePasswordIn, LoginIn, RefreshIn, TokenOut, UserOut
+from .security import DUMMY_HASH, create_token, decode_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -56,3 +56,24 @@ def refresh(body: RefreshIn, db: Session = Depends(get_db), s: Settings = Depend
 @router.get("/me", response_model=UserOut)
 def me(user: AdminUser = Depends(current_user)) -> UserOut:
     return _user_out(user)
+
+
+@router.post("/change-password", response_model=TokenOut)
+def change_password(
+    body: ChangePasswordIn,
+    request: Request,
+    user: AdminUser = Depends(current_user),
+    db: Session = Depends(get_db),
+    s: Settings = Depends(get_settings),
+) -> TokenOut:
+    """Troca a própria senha. Derruba as outras sessões abertas e devolve tokens novos para esta."""
+    if not request.app.state.limiter.allow(f"pwchange:user:{user.id}", limit=s.login_max_attempts, window_sec=s.login_window_sec):
+        raise err(429, "RATE_LIMITED", "Muitas tentativas. Aguarde um minuto e tente de novo")
+    if not verify_password(body.currentPassword, user.password_hash):
+        raise err(400, "BAD_CURRENT_PASSWORD", "A senha atual não confere")
+    if body.newPassword == body.currentPassword:
+        raise err(400, "SAME_PASSWORD", "A nova senha precisa ser diferente da atual")
+    user.password_hash = hash_password(body.newPassword)
+    user.token_version += 1
+    db.commit()
+    return _tokens(user, s)

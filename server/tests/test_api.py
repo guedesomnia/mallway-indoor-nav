@@ -72,6 +72,42 @@ def test_token_version_bump_revokes_tokens(client):
     assert client.post("/auth/refresh", json={"refreshToken": t["refreshToken"]}).status_code == 401
 
 
+def test_change_password(client):
+    add_user(client, "a@x.test", "senha-forte-1")
+    old = login(client, "a@x.test", "senha-forte-1")
+    other = login(client, "a@x.test", "senha-forte-1")  # outra sessão aberta (outro aparelho)
+    h = auth(old["accessToken"])
+
+    r = client.post("/auth/change-password", json={"currentPassword": "errada-123", "newPassword": "nova-senha-123"}, headers=h)
+    assert r.status_code == 400 and r.json()["detail"]["code"] == "BAD_CURRENT_PASSWORD"
+    r = client.post("/auth/change-password", json={"currentPassword": "senha-forte-1", "newPassword": "curta"}, headers=h)
+    assert r.status_code == 422
+    r = client.post("/auth/change-password", json={"currentPassword": "senha-forte-1", "newPassword": "senha-forte-1"}, headers=h)
+    assert r.status_code == 400 and r.json()["detail"]["code"] == "SAME_PASSWORD"
+
+    r = client.post("/auth/change-password", json={"currentPassword": "senha-forte-1", "newPassword": "nova-senha-123"}, headers=h)
+    assert r.status_code == 200, r.text
+    fresh = r.json()
+    # A sessão que trocou continua com os tokens novos; as antigas (inclusive a outra) caem.
+    assert client.get("/auth/me", headers=auth(fresh["accessToken"])).status_code == 200
+    assert client.get("/auth/me", headers=h).status_code == 401
+    assert client.post("/auth/refresh", json={"refreshToken": other["refreshToken"]}).status_code == 401
+    client.app.state.limiter.reset()  # o teste já gastou o limite de logins por IP
+    assert client.post("/auth/login", json={"email": "a@x.test", "password": "senha-forte-1"}).status_code == 401
+    login(client, "a@x.test", "nova-senha-123")
+
+
+def test_change_password_requires_login_and_is_rate_limited(client):
+    assert client.post("/auth/change-password", json={"currentPassword": "x", "newPassword": "nova-senha-123"}).status_code == 401
+    add_user(client, "b@x.test", "senha-forte-1")
+    h = auth(login(client, "b@x.test", "senha-forte-1")["accessToken"])
+    codes = [
+        client.post("/auth/change-password", json={"currentPassword": "errada-123", "newPassword": "nova-senha-123"}, headers=h).status_code
+        for _ in range(4)
+    ]
+    assert codes[-1] == 429
+
+
 def test_expired_token_rejected(settings):
     s = replace(settings, access_ttl_min=-1)
     with TestClient(create_app(s)) as c:

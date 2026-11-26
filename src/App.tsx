@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Check, Download, LogOut, Smartphone } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, Download, KeyRound, LogOut, Smartphone } from 'lucide-react';
 import { ClientApp } from './ClientApp';
+import { ChangePasswordDialog } from './components/ChangePasswordDialog';
 import { GeoGate } from './components/GeoGate';
 import { LoginScreen, MapErrorScreen, NoMallScreen, Splash } from './components/StateScreens';
 import { adminApi, slugify, type MallSummary } from './api/admin';
@@ -65,6 +66,7 @@ export function App() {
   const [previewDraft, setPreviewDraft] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [senhaOpen, setSenhaOpen] = useState(false);
   type ClientState = { status: 'loading' } | { status: 'ready'; loaded: LoadedMap } | { status: 'error'; error: MapUnavailableError };
   // O resultado guarda a chave (shopping + tentativa) que o gerou: chave diferente = ainda carregando.
   const [clientResult, setClientResult] = useState<{ key: string; value: ClientState } | null>(null);
@@ -221,9 +223,13 @@ export function App() {
   const conta = (
     <div className="flex items-center gap-1 pl-2">
       <span className="hidden max-w-[180px] truncate text-[13px] text-concreto xl:inline">{session.user?.email}</span>
+      <button type="button" onClick={() => setSenhaOpen(true)} className="btn-icone" aria-label="Trocar senha" title="Trocar senha">
+        <KeyRound size={18} />
+      </button>
       <button type="button" onClick={logout} className="btn-icone" aria-label="Sair" title="Sair">
         <LogOut size={18} />
       </button>
+      {senhaOpen && <ChangePasswordDialog email={session.user?.email ?? ''} onClose={() => setSenhaOpen(false)} />}
     </div>
   );
 

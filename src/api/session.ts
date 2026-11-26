@@ -95,6 +95,11 @@ export async function login(email: string, password: string): Promise<void> {
   applyTokens(await api<TokenOut>('/auth/login', { method: 'POST', body: { email, password }, auth: false }));
 }
 
+/** Troca a própria senha. As outras sessões abertas caem; esta continua com os tokens novos. */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  applyTokens(await api<TokenOut>('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } }));
+}
+
 export function logout(): void {
   authLost();
 }
